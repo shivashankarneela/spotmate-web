@@ -96,6 +96,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   Timer? _typingTimer;
   Timer? _clearTypingTimer;
   bool _hasAnnouncedTyping=false;
+  DateTime? _lastTypingBroadcast;
   final Set<String> _typingUsers={};
   final _memberScroll = ScrollController();
   String? _focusedMember;
@@ -711,21 +712,32 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     });
   }
 
-  void _onTyping(String value){
-    if(value.trim().isNotEmpty&&!_hasAnnouncedTyping){
-      _hasAnnouncedTyping=true;
-      _presenceChannel.sendBroadcastMessage(event:'typing',payload:{
-        'user_id':_userId,'active':true,
+  void _onTyping(String value) {
+    _typingTimer?.cancel();
+    if (value.trim().isEmpty) {
+      if (_hasAnnouncedTyping) {
+        _hasAnnouncedTyping = false;
+        _presenceChannel.sendBroadcastMessage(event: 'typing', payload: {
+          'user_id': _userId,
+          'active': false,
+        });
+      }
+      return;
+    }
+
+    final now = DateTime.now();
+    final last = _lastTypingBroadcast;
+    if (!_hasAnnouncedTyping ||
+        last == null ||
+        now.difference(last) >= const Duration(seconds: 2)) {
+      _hasAnnouncedTyping = true;
+      _lastTypingBroadcast = now;
+      _presenceChannel.sendBroadcastMessage(event: 'typing', payload: {
+        'user_id': _userId,
+        'active': true,
       });
     }
-    _typingTimer?.cancel();
-    _typingTimer=Timer(const Duration(seconds:2),(){
-      if(!_hasAnnouncedTyping)return;
-      _hasAnnouncedTyping=false;
-      _presenceChannel.sendBroadcastMessage(event:'typing',payload:{
-        'user_id':_userId,'active':false,
-      });
-    });
+    _typingTimer = Timer(const Duration(seconds: 2), () => _onTyping(''));
   }
 
   Future<void> _loadRoomAccess() async {
@@ -1543,7 +1555,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           onTap: () => showDialog<void>(context: context, builder: (_) =>
             Dialog(child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)))),
           child: ClipRRect(borderRadius: BorderRadius.circular(10),
-            child: Image.network(url, width: 260, height: 180, fit: BoxFit.contain,
+            child: Image.network(url, width: 80, height: 60, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const Text('Photo unavailable'))),
         );
       },
@@ -1752,6 +1764,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     if(uid==null||body.isEmpty||_sending||_mediaBusy||_recording||body.length>500)return;
     if(widget.isCityChat && const [r'\start',r'\stop',r'\change',r'\results',r'\rules'].contains(body.toLowerCase())){
       _messageController.clear();
+      _onTyping('');
       final command=body.substring(1).toLowerCase();
       if(command=='rules'){
         await showDialog<void>(context: context, builder: (dialog) => AlertDialog(
@@ -1777,6 +1790,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       _scheduleChanges();
       _scrollToLatest();
       _messageController.clear();
+      _onTyping('');
       if (widget.isCityChat) unawaited(_guess(body));
       unawaited(_selectPose('Relaxed'));
       setState(_clearReply);
@@ -2433,7 +2447,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           if(_typingUsers.isNotEmpty)const Padding(
             padding:EdgeInsets.symmetric(vertical:4,horizontal:16),
             child:Align(alignment:Alignment.centerLeft,
-              child:Text('Someone is typing...',style:TextStyle(
+              child:Text('Typing…',style:TextStyle(
                 color:Color(0xFF746B74),fontStyle:FontStyle.italic,fontSize:12))),
           ),
           if (_replyId != null)
