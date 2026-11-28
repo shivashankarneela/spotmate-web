@@ -379,9 +379,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (mounted && _scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          _scrollController.position.minScrollExtent,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -444,10 +444,12 @@ class _ChatScreenState extends State<ChatScreen> {
               final newMsg = payload.newRecord;
               
               if (!_messages.any((m) => m['id'] == newMsg['id'])) {
+                final followLatest = !_scrollController.hasClients ||
+                    _scrollController.position.extentBefore < 48;
                 setState(() {
                   _messages.add(newMsg);
                 });
-                _scrollToBottom();
+                if (followLatest) _scrollToBottom();
               }
 
               if (newMsg['sender_id'] != myId && newMsg['read_at'] == null) {
@@ -1220,10 +1222,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       )
                     : ListView.builder(
                         controller: _scrollController,
+                        // Anchor the latest message above the composer as its viewport shrinks.
+                        reverse: true,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         itemCount: visibleMessages.length,
+                        findChildIndexCallback: (key) {
+                          if (key is! ValueKey<String>) return null;
+                          final index = visibleMessages.indexWhere(
+                            (message) => message['id'].toString() == key.value,
+                          );
+                          return index < 0 ? null : visibleMessages.length - 1 - index;
+                        },
                         itemBuilder: (context, index) {
-                          final msg = visibleMessages[index];
+                          final msg = visibleMessages[visibleMessages.length - 1 - index];
                           final isMe = msg['sender_id'] == myId;
                           final messageId = msg['id'].toString();
                           final reactions = <String, int>{};
@@ -1239,6 +1250,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           final formattedTime = time != null ? DateFormat('hh:mm a').format(time) : '';
 
                           return Align(
+                            key: ValueKey(messageId),
                             alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                             child: MouseRegion(
                               onEnter: (_) => setState(() => _hoveredMessageId = messageId),
@@ -1248,7 +1260,6 @@ class _ChatScreenState extends State<ChatScreen> {
                                 }
                               },
                               child: HorizontalSwipeAction(
-                                key: ValueKey(messageId),
                                 onSwipe: msg.containsKey('reply_to')
                                     ? () => _selectReply(msg)
                                     : null,
