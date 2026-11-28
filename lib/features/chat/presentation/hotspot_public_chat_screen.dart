@@ -696,6 +696,17 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
         });
   }
 
+  String get _roomTypingLabel {
+    final names = <String>[
+      for (final member in _roomPeople)
+        if (_typingUsers.contains(member['user_id']?.toString()))
+          ((member['user_profiles'] as Map?)?['name']?.toString() ?? '').trim(),
+    ].where((name) => name.isNotEmpty).toList();
+    if (names.isEmpty) return 'Someone Typing…';
+    if (names.length <= 2) return '${names.join(' and ')} Typing…';
+    return '${names.first} and ${names.length - 1} others Typing…';
+  }
+
   void _receiveTyping(Map<String, dynamic> payload) {
     final id = payload['user_id']?.toString();
     if (id == null || id == _userId || !mounted) return;
@@ -2444,10 +2455,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                 ),
             ]),
           RepaintBoundary(child: _peopleStrip(context)),
-          if(_typingUsers.isNotEmpty)const Padding(
-            padding:EdgeInsets.symmetric(vertical:4,horizontal:16),
+          if (_typingUsers.isNotEmpty) Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
             child:Align(alignment:Alignment.centerLeft,
-              child:Text('Typing…',style:TextStyle(
+              child:Text(_roomTypingLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(
                 color:Color(0xFF746B74),fontStyle:FontStyle.italic,fontSize:12))),
           ),
           if (_replyId != null)

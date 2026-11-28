@@ -53,6 +53,71 @@ class _ChatScreenState extends State<ChatScreen> {
   final _composerFocus = FocusNode();
   Map<String, dynamic>? _replyTarget;
 
+  RealtimeChannel? _typingChannel;
+  Timer? _localTypingTimeout;
+  Timer? _remoteTypingTimeout;
+  bool _typingReady = false;
+  bool _otherUserTyping = false;
+  DateTime? _lastTypingSent;
+
+  void _subscribeToTyping() {
+    _typingChannel = _supabase
+        .channel(
+          'haloberry-dm-typing:${widget.conversationId}',
+          opts: const RealtimeChannelConfig(private: true),
+        )
+        .onBroadcast(event: 'typing', callback: (payload) {
+          if (!mounted ||
+              payload['sender'] == _supabase.auth.currentUser?.id) return;
+          _remoteTypingTimeout?.cancel();
+          final active = payload['active'] == true;
+          if (_otherUserTyping != active) setState(() => _otherUserTyping = active);
+          if (active) {
+            _remoteTypingTimeout = Timer(const Duration(seconds: 5), () {
+              if (mounted) setState(() => _otherUserTyping = false);
+            });
+          }
+        })
+        .subscribe((status, _) {
+          _typingReady = status == RealtimeSubscribeStatus.subscribed;
+        });
+  }
+
+  Future<void> _broadcastTyping(bool active) async {
+    if (!_typingReady) return;
+    try {
+      await _typingChannel?.sendBroadcastMessage(event: 'typing', payload: {
+        'sender': _supabase.auth.currentUser?.id,
+        'active': active,
+      });
+    } catch (error) {
+      debugPrint('Private typing broadcast unavailable: $error');
+    }
+  }
+
+  void _stopTyping() {
+    _localTypingTimeout?.cancel();
+    if (_lastTypingSent == null) return;
+    _lastTypingSent = null;
+    unawaited(_broadcastTyping(false));
+  }
+
+  void _onTypingChanged(String text) {
+    if (text.trim().isEmpty) {
+      _stopTyping();
+      return;
+    }
+    _localTypingTimeout?.cancel();
+    final now = DateTime.now();
+    final last = _lastTypingSent;
+    if (_typingReady &&
+        (last == null || now.difference(last) >= const Duration(seconds: 1))) {
+      _lastTypingSent = now;
+      unawaited(_broadcastTyping(true));
+    }
+    _localTypingTimeout = Timer(const Duration(seconds: 2), _stopTyping);
+  }
+
   void _selectReply(Map<String, dynamic> message) {
     setState(() => _replyTarget = message);
     _composerFocus.requestFocus();
@@ -142,6 +207,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _fetchMessagesAndMarkRead();
     _subscribeToRealtime();
+    _subscribeToTyping();
     _subscribeReactions();
     _fetchOtherUserPresence();
     _loadContact();
@@ -484,6 +550,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if ((text.isEmpty && imageUrl == null) || user == null) return;
 
     _messageController.clear();
+    _stopTyping();
 
     try {
       await _insertMessage({
@@ -1057,6 +1124,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _stopTyping();
+    _remoteTypingTimeout?.cancel();
+    _typingChannel?.unsubscribe();
     _subscription?.unsubscribe();
     _reactionsChannel?.unsubscribe();
     _profileSubscription?.unsubscribe();
@@ -1123,7 +1193,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   children: [
                     Text(_currentName ?? widget.otherUserName, maxLines: 1,
                       overflow: TextOverflow.ellipsis, style: TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:_chatTheme.text)),
-                    Text(_presenceText(), style: TextStyle(fontSize:11,color:_otherUserOnline ? Colors.green : _chatTheme.secondaryText,fontWeight:FontWeight.w600)),
+                    Text(_otherUserTyping ? 'Typing…' : _presenceText(), style: TextStyle(fontSize:11,color:_otherUserOnline ? Colors.green : _chatTheme.secondaryText,fontWeight:FontWeight.w600)),
                   ],
                 ),
               ),
@@ -1454,6 +1524,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: TextField(
                       controller: _messageController,
                       focusNode: _composerFocus,
+                      onChanged: _onTypingChanged,
                       contentInsertionConfiguration: ContentInsertionConfiguration(
                         allowedMimeTypes: chatImageExtensions.keys.toList(growable: false),
                         onContentInserted: (content) {
