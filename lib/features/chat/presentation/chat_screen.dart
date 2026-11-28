@@ -1183,7 +1183,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
         children: [
           if (_searching) Padding(padding:const EdgeInsets.all(8),
@@ -1412,29 +1412,31 @@ class _ChatScreenState extends State<ChatScreen> {
             ]),
           SafeArea(
             top: false,
-            minimum: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: _chatTheme.composer,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(32),
                 border: Border.all(color: _chatTheme.accent.withOpacity(.14)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0F000000),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ],
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.emoji_emotions_outlined,
-                      color: _chatTheme.accent,
-                    ),
-                    onLongPress: _pickPack,
-                    onPressed: _showRichKeyboard,
-                  ),
-
                   PopupMenuButton<String>(
                     tooltip: 'Add a photo or file',
                     enabled: !_isUploadingImage,
-                    icon: Icon(Icons.add_circle_outline, color: _chatTheme.accent),
+                    icon: Icon(Icons.add_rounded, color: _chatTheme.accent),
+                    style: IconButton.styleFrom(
+                      backgroundColor: _chatTheme.accent.withOpacity(.10),
+                      shape: const CircleBorder(),
+                    ),
                     onSelected: (choice) {
                       if (choice == 'photo') {
                         _pickAndSendPhoto();
@@ -1461,19 +1463,18 @@ class _ChatScreenState extends State<ChatScreen> {
                           }
                         },
                       ),
-                      maxLines: 4,
+                      maxLines: 5,
                       minLines: 1,
                       textInputAction: TextInputAction.newline,
                       textCapitalization: TextCapitalization.sentences,
                       style:TextStyle(color:_chatTheme.text),
                       decoration: InputDecoration(
-                        hintText: 'Message',hintStyle:TextStyle(color:_chatTheme.secondaryText),
-                        filled: true,
-                        fillColor: _chatTheme.background,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
+                        hintText: 'Message ${widget.otherUserName}…',
+                        hintStyle: TextStyle(color: _chatTheme.secondaryText),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 10,
@@ -1483,22 +1484,42 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
 
                   IconButton(
-                    tooltip: _recording ? 'Send voice note' : 'Record voice note',
-                    icon: Icon(_recording ? Icons.stop_circle : Icons.mic,
-                      color:_chatTheme.accent),
-                    onPressed: _recording ? _finishVoiceNote : _startVoiceNote,
+                    icon: Icon(
+                      Icons.emoji_emotions_outlined,
+                      color: _chatTheme.accent,
+                    ),
+                    onLongPress: _pickPack,
+                    onPressed: _showRichKeyboard,
                   ),
-                  Container(
-                    margin: const EdgeInsets.only(right: 4),
-                    decoration: BoxDecoration(
-                      color:_chatTheme.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: Icon(Icons.send_rounded,color:_chatTheme.background,size:20),
-                      tooltip: 'Send message',
-                      onPressed: () => _sendMessage(),
-                    ),
+
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _messageController,
+                    builder: (context, value, _) {
+                      final canSend = !_recording && value.text.trim().isNotEmpty;
+                      return AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        transitionBuilder: (child, animation) => ScaleTransition(
+                          scale: animation,
+                          child: FadeTransition(opacity: animation, child: child),
+                        ),
+                        child: IconButton.filled(
+                          key: ValueKey(_recording ? 'recording' : canSend ? 'send' : 'mic'),
+                          tooltip: _recording
+                              ? 'Send voice note'
+                              : canSend ? 'Send message' : 'Record voice note',
+                          style: IconButton.styleFrom(
+                            backgroundColor: _chatTheme.accent,
+                            foregroundColor: _chatTheme.background,
+                          ),
+                          onPressed: _recording
+                              ? _finishVoiceNote
+                              : canSend ? () => _sendMessage() : _startVoiceNote,
+                          icon: Icon(_recording
+                              ? Icons.stop_circle_outlined
+                              : canSend ? Icons.send_rounded : Icons.mic_none_rounded),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
