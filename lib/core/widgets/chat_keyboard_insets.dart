@@ -41,7 +41,10 @@ class _ChatKeyboardInsetsState extends State<ChatKeyboardInsets> {
     final bottom = _visibleBottom;
     final inset = bottom == null
         ? media.viewInsets.bottom
-        : math.max(media.viewInsets.bottom, media.size.height - bottom);
+        : math.max(
+            media.viewInsets.bottom,
+            (media.size.height - bottom).clamp(0.0, media.size.height).toDouble(),
+          );
     // Keep the inherited wrapper mounted so keyboard resize retains text focus.
     return MediaQuery(
       data: media.copyWith(viewInsets: media.viewInsets.copyWith(bottom: inset)),

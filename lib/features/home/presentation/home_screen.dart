@@ -544,6 +544,9 @@ class _HomeScreenState extends State<HomeScreen> {
       const ChatsListScreen(),
       MyProfileScreen(notificationsAction: _notificationBell()),
     ];
+    final exploreSelected = _currentIndex == 0;
+    final hideNavigationForKeyboard =
+        exploreSelected && MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return PopScope(
       canPop: false,
@@ -553,6 +556,8 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ChallengeToastOverlay(
         currentDisplayName: displayName,
         child: Scaffold(
+          // The active Explore scaffold handles the keyboard inset itself.
+          resizeToAvoidBottomInset: !exploreSelected,
           body: Stack(
             children: [
               IndexedStack(
@@ -575,7 +580,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
             ],
           ),
-          bottomNavigationBar: BottomNavigationBar(
+          bottomNavigationBar: hideNavigationForKeyboard ? null : BottomNavigationBar(
             currentIndex: _currentIndex,
             onTap: _selectTab,
             type: BottomNavigationBarType.fixed,
