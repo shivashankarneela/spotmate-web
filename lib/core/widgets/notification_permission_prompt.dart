@@ -65,8 +65,9 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
 
   @override
   Widget build(BuildContext context) {
-    final show = !_dismissed && (_state == 'default' || _state == 'denied');
-    final webDenied = kIsWeb && _state == 'denied';
+    // Browsers require users to change a denied permission in site settings.
+    final show =
+        !_dismissed && (_state == 'default' || (!kIsWeb && _state == 'denied'));
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -91,19 +92,16 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
                         children: [
                           const Text('Enable notifications'),
                           Text(
-                            webDenied
-                                ? 'Allow notifications in your browser’s site settings.'
-                                : 'Get alerts for messages and calls.',
+                            'Get alerts for messages and calls.',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
                       ),
                     ),
-                    if (!webDenied)
-                      TextButton(
-                        onPressed: _request,
-                        child: Text(_state == 'denied' ? 'Settings' : 'Allow'),
-                      ),
+                    TextButton(
+                      onPressed: _request,
+                      child: Text(_state == 'denied' ? 'Settings' : 'Allow'),
+                    ),
                     IconButton(
                       tooltip: 'Dismiss',
                       onPressed: () => setState(() => _dismissed = true),
