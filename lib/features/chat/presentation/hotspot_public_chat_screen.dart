@@ -1550,10 +1550,15 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       label: const Text('Voice note'),
     );
     if (label != 'Sticker' && label != 'GIF' && !_revealedImages.contains(path)) {
-      return TextButton.icon(
+      return IconButton(
+        tooltip: 'Show image',
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(44),
+          minimumSize: const Size.square(44),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
         onPressed: () => setState(() => _revealedImages.add(path)),
-        icon: const Icon(Icons.image_outlined),
-        label: const Text('Show image'),
+        icon: const Icon(Icons.image_outlined, size: 18),
       );
     }
     return FutureBuilder<String>(
@@ -1567,7 +1572,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           onTap: () => showDialog<void>(context: context, builder: (_) =>
             Dialog(child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)))),
           child: ClipRRect(borderRadius: BorderRadius.circular(10),
-            child: Image.network(url, width: 80, height: 60, fit: BoxFit.cover,
+            child: Image.network(url, width: 48, height: 44, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const Text('Photo unavailable'))),
         );
       },
