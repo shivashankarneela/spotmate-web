@@ -1,3 +1,4 @@
+import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'room_presence.dart';
 import 'open_connection_chat.dart';
@@ -2474,7 +2475,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [
-                const Expanded(child: Text('Recording · up to 15 seconds')),
+                const Expanded(child: Text('Recording · slide left to cancel or up to lock')),
                 TextButton(onPressed: () => _finishVoice(cancel: true), child: const Text('Discard')),
                 TextButton(onPressed: _finishVoice, child: const Text('Send')),
               ]),
@@ -2519,10 +2520,15 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ValueListenableBuilder<TextEditingValue>(valueListenable: _messageController,
                 builder: (_, value, child) {
                   final send = value.text.trim().isNotEmpty;
-                  return IconButton.filled(tooltip: send ? 'Send message' : 'Record voice note',
+                  return VoiceNoteGesture(
+                    enabled: !send && !_sending && !_mediaBusy && !_recording,
+                    onStart: _startVoice,
+                    onFinish: _finishVoice,
+                    child: IconButton.filled(tooltip: send ? 'Send message' : 'Hold to record voice note',
                     style: IconButton.styleFrom(backgroundColor: themeAccent,foregroundColor: mint),
                     onPressed: _sending || _mediaBusy || _recording ? null : send ? _send : _startVoice,
-                    icon: Icon(send ? Icons.send_rounded : Icons.mic_none));
+                    icon: Icon(send ? Icons.send_rounded : Icons.mic_none)),
+                  );
                 }),
             ]),
           )),

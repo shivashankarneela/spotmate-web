@@ -1,3 +1,4 @@
+import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'call_media.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show MediaStream;
@@ -1264,7 +1265,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 suffixIcon:IconButton(icon:const Icon(Icons.close),onPressed:(){
                   _searchController.clear();setState((){_searching=false;_search='';});
                 })))),
-          if (_recording) MaterialBanner(content:const Text('Recording voice note (max 15 seconds)'),actions:[
+          if (_recording) MaterialBanner(content:const Text('Recording · slide left to cancel or up to lock'),actions:[
             TextButton(onPressed:()=>_finishVoiceNote(cancel:true),child:const Text('Discard')),
             FilledButton(onPressed:_finishVoiceNote,child:const Text('Send voice note'))]),
           if (_isUploadingImage)
@@ -1567,7 +1568,11 @@ class _ChatScreenState extends State<ChatScreen> {
                     valueListenable: _messageController,
                     builder: (context, value, _) {
                       final canSend = !_recording && value.text.trim().isNotEmpty;
-                      return AnimatedSwitcher(
+                      return VoiceNoteGesture(
+                        enabled: !canSend && !_recording && !_isUploadingImage,
+                        onStart: _startVoiceNote,
+                        onFinish: _finishVoiceNote,
+                        child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
                         transitionBuilder: (child, animation) => ScaleTransition(
                           scale: animation,
@@ -1588,6 +1593,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           icon: Icon(_recording
                               ? Icons.stop_circle_outlined
                               : canSend ? Icons.send_rounded : Icons.mic_none_rounded),
+                        ),
                         ),
                       );
                     },
