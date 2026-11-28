@@ -1272,12 +1272,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ? MediaQuery.sizeOf(context).width * .78 : 520),
                                 decoration: BoxDecoration(
                                   color: isMe ? _chatTheme.outgoing : _chatTheme.incoming,
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: const Radius.circular(18),
-                                    topRight: const Radius.circular(18),
-                                    bottomLeft: isMe ? const Radius.circular(18) : const Radius.circular(4),
-                                    bottomRight: isMe ? const Radius.circular(4) : const Radius.circular(18),
-                                  ),
+                                  borderRadius: BorderRadius.circular(20),
                                   boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 4, offset: const Offset(0, 2)),
                                   ],
@@ -1415,15 +1410,16 @@ class _ChatScreenState extends State<ChatScreen> {
                 onPressed: () => setState(() => _replyTarget = null),
               ),
             ]),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: _chatTheme.composer,
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4, offset: const Offset(0, -2)),
-              ],
-            ),
-            child: SafeArea(
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              decoration: BoxDecoration(
+                color: _chatTheme.composer,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: _chatTheme.accent.withOpacity(.14)),
+              ),
               child: Row(
                 children: [
                   IconButton(
@@ -1467,15 +1463,22 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                       maxLines: 4,
                       minLines: 1,
+                      textInputAction: TextInputAction.newline,
                       textCapitalization: TextCapitalization.sentences,
                       style:TextStyle(color:_chatTheme.text),
                       decoration: InputDecoration(
                         hintText: 'Message',hintStyle:TextStyle(color:_chatTheme.secondaryText),
-                        fillColor:_chatTheme.composer,
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        filled: true,
+                        fillColor: _chatTheme.background,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                       ),
-                      onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
 
