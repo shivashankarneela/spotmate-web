@@ -2469,12 +2469,12 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ]),
             ),
           if (_mediaBusy) const LinearProgressIndicator(),
-          SafeArea(top: false, child: Padding(
+          SafeArea(top: false, minimum: const EdgeInsets.only(bottom: 4), child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFD6E3DE))),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: themeAccent.withOpacity(.16))),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',
                     visualDensity: VisualDensity.compact,
@@ -2491,11 +2491,13 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                           }
                         },
                       ),
-                    minLines: 1, maxLines: 3, maxLength: 500, textCapitalization: TextCapitalization.sentences,
+                    minLines: 1, maxLines: 3, maxLength: 500,
+                    textInputAction: TextInputAction.newline,
+                    textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(hintText: 'Message',counterText: '',isDense: true,
                       contentPadding: EdgeInsets.symmetric(vertical: 9), border: InputBorder.none,
                       enabledBorder: InputBorder.none,focusedBorder: InputBorder.none),
-                    onSubmitted: (_) => _send())),
+                  )),
                   if(widget.isCityChat) IconButton(tooltip:'Chat Games',visualDensity:VisualDensity.compact,onPressed:_launchGames,icon:const Icon(Icons.sports_esports_outlined,size:20)),
                   IconButton(tooltip: 'Attach image', visualDensity: VisualDensity.compact,
                     onPressed: _mediaBusy || _recording ? null : () => _pickRoomPhoto(),
