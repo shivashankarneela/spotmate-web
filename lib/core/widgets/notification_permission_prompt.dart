@@ -48,7 +48,9 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+    if (!kIsWeb &&
+        (state == AppLifecycleState.hidden ||
+            state == AppLifecycleState.paused)) {
       _dismissed = false;
     } else if (state == AppLifecycleState.resumed) {
       _refresh();
@@ -71,28 +73,44 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
         widget.child,
         if (show)
           Positioned(
-            left: 12, right: 12, top: MediaQuery.paddingOf(context).top + 6,
+            left: 12,
+            right: 12,
+            top: MediaQuery.paddingOf(context).top + 6,
             child: Material(
               elevation: 5,
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
-              child: ListTile(
-                title: const Text('Enable notifications'),
-                subtitle: Text(webDenied
-                    ? 'Allow notifications in your browser’s site settings.'
-                    : 'Get alerts for messages and calls.'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (!webDenied)
-                    TextButton(
-                      onPressed: _request,
-                      child: Text(_state == 'denied' ? 'Settings' : 'Allow'),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Enable notifications'),
+                          Text(
+                            webDenied
+                                ? 'Allow notifications in your browser’s site settings.'
+                                : 'Get alerts for messages and calls.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  IconButton(
-                    tooltip: 'Dismiss',
-                    onPressed: () => setState(() => _dismissed = true),
-                    icon: const Icon(Icons.close),
-                  ),
-                ]),
+                    if (!webDenied)
+                      TextButton(
+                        onPressed: _request,
+                        child: Text(_state == 'denied' ? 'Settings' : 'Allow'),
+                      ),
+                    IconButton(
+                      tooltip: 'Dismiss',
+                      onPressed: () => setState(() => _dismissed = true),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
