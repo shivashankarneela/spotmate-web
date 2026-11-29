@@ -167,6 +167,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   late final PageController _planetPageCtrl;
   final _jet = VideoPlayerController.asset('assets/branding/orbit/jet.mp4');
   bool _jetReady = false;
+  bool _deploying = false;
   late final JetSoundHook _sound;
 
   _Step _step = _Step.enterPlanet;
@@ -209,6 +210,11 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
   int get _stepIndex => _step.index;
 
+  void _moveToPlanet(int index) {
+    if (!_planetPageCtrl.hasClients || index < 0 || index >= kSolarSystemPlanets.length) return;
+    _planetPageCtrl.animateToPage(index, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+  }
+
   void _onPlanetTapped(PlanetSpec p) {
     if (!p.isHabitable) {
       setState(() => _rejectionToast = p.rejectionReason);
@@ -236,10 +242,13 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   Future<void> _deployCapsule() async {
-    if (_jet.value.isInitialized) await _jet.pause();
-    if (!mounted) return;
+    if (_deploying) return;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    setState(() => _deploying = true);
     _sound.deploy();
     setState(() => _step = _Step.deployParachute);
+    if (animate) await Future<void>.delayed(const Duration(milliseconds: 660));
+    if (mounted && _jet.value.isInitialized) await _jet.pause();
   }
 
   Future<void> _onCityTapped(String city) async {
@@ -358,7 +367,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
                       Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
                         child: SizedBox(height: math.max(box.maxHeight, 560.0), child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 450),
+                          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 650),
                           child: switch (_step) {
                             _Step.enterPlanet => _buildScreen1Planets(),
                             _Step.lockCoordinates => _buildScreen2Earth(),
@@ -454,7 +463,18 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      Container(
+                        width: 118,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(100),
+                          boxShadow: [BoxShadow(
+                            color: (isCurrent ? _gold : p.gradientColors.first).withValues(alpha: .55),
+                            blurRadius: 14,
+                          )],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Text(
                         p.name,
                         style: const TextStyle(
@@ -480,6 +500,17 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           ),
         ),
 
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
+            onPressed: _activePlanetIdx > 0 ? () => _moveToPlanet(_activePlanetIdx - 1) : null),
+          for (var i = 0; i < kSolarSystemPlanets.length; i++)
+            Semantics(button: true, selected: i == _activePlanetIdx, label: kSolarSystemPlanets[i].name,
+              child: InkWell(onTap: () => _moveToPlanet(i), child: SizedBox(width: 17, height: 42,
+                child: Center(child: Icon(Icons.circle, size: i == _activePlanetIdx ? 10 : 5,
+                  color: i == _activePlanetIdx ? _gold : const Color(0xFFAFB8D0)))))),
+          IconButton(tooltip: 'Next planet', icon: const Icon(Icons.chevron_right),
+            onPressed: _activePlanetIdx < kSolarSystemPlanets.length - 1 ? () => _moveToPlanet(_activePlanetIdx + 1) : null),
+        ]),
         // Planet Rejection Toast
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -596,7 +627,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               minimumSize: const Size(double.infinity, 54),
               shape: const StadiumBorder(),
             ),
-            onPressed: _deployCapsule,
+            onPressed: _deploying ? null : _deployCapsule,
             child: const Text('Deploy Capsule', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ),
         ),

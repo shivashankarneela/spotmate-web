@@ -1055,15 +1055,18 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   Widget _peopleStrip(BuildContext context) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final size = _avatarSize(context);
-    final colors = Theme.of(context).colorScheme;
     final indices = List<int>.generate(_roomPeople.length, (i) => i);
     final myIndex = indices.indexWhere((i) => _roomPeople[i]['user_id'] == _userId);
     if (myIndex >= 0) indices.insert(0, indices.removeAt(myIndex));
     final focused = indices.indexWhere((i) =>
         _roomPeople[i]['user_id'] == _focusedMember && _focusedMember != _userId);
     if (focused >= 0) indices.add(indices.removeAt(focused));
-    return Material(
-      color: colors.secondaryContainer,
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: const Color(0xFF191F33),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFFFD881), width: 1.5)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 5, 4, 0),
@@ -2118,7 +2121,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF392733);
+    const ink = Color(0xFFF0F3FA);
     const mint = Colors.white;
     final themeAccent=widget.isCityChat
         ? (_paletteColors[_cityPalette] ?? const Color(0xFFA8325C))
@@ -2128,12 +2131,12 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           ? const Color(0xFF974A3D)
           : _roomTheme=='violet'
             ? const Color(0xFF71429B)
-            : ink;
+            : const Color(0xFF7654A4);
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: _backgroundColors[_cityBackground] ?? const Color(0xFFFFF8F8),
+      backgroundColor: const Color(0xFF151B2D),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF29365C),
+        backgroundColor: const Color(0xFF202A41),
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? TextButton.icon(
           onPressed: widget.onPickRegion,
@@ -2209,7 +2212,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           if (!widget.isCityChat) Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            color: const Color(0xFF34456F),
+            color: const Color(0xFF202A41),
             child:Row(children:[
               Icon(_isRoomLocked?Icons.lock_rounded:Icons.workspace_premium_rounded,
                 color:const Color(0xFFB9821C),size:20),
@@ -2228,7 +2231,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           Expanded(
             child: Stack(fit:StackFit.expand,children:[
               if (!widget.isCityChat || _cityBackground == 'paper')
-                const ChatSpaceBackdrop(night: false),
+                const ChatSpaceBackdrop(night: true),
               if (_wallpaperCity case final city?) Opacity(opacity: .24, child: _chatWallpaper(city)),
               _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -2318,8 +2321,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                     margin: const EdgeInsets.only(bottom: 5),
                                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: mine ? themeAccent.withOpacity(.12) : Colors.white,
-                                      border: Border.all(color: const Color(0xFFE4ECEF)),
+                                      color: mine ? const Color(0xFF333350) : const Color(0xFF253047),
+                                      border: Border.all(color: const Color(0xFF56637F)),
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                     child: Column(

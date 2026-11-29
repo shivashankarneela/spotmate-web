@@ -280,7 +280,7 @@ class _AuthScreenState extends State<AuthScreen> {
       useMaterial3: true,
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: const Color(0xFF25345B),
+        fillColor: const Color(0xFF11121B),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
@@ -290,8 +290,8 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
     return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF242753),
-      body: ChatSpaceBackdrop(night: true, child: SafeArea(
+      backgroundColor: const Color(0xFF0A0910),
+      body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;

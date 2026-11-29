@@ -59,14 +59,14 @@ class SpotmateApp extends StatelessWidget {
         splashColor: const Color(0x229D7DF9),
         highlightColor: const Color(0x149D7DF9),
         primaryColor: const Color(0xFF7654BD),
-        canvasColor: const Color(0xFF222951),
+        canvasColor: const Color(0xFF151B2D),
         dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFF2C3861),
+          backgroundColor: const Color(0xFF202A41),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF2C3861),
-          modalBackgroundColor: Color(0xFF2C3861),
+          backgroundColor: Color(0xFF202A41),
+          modalBackgroundColor: Color(0xFF202A41),
           showDragHandle: true,
         ),
         chipTheme: ChipThemeData(
@@ -77,7 +77,7 @@ class SpotmateApp extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         navigationBarTheme: const NavigationBarThemeData(
-          backgroundColor: Color(0xFF2C3861),
+          backgroundColor: Color(0xFF202A41),
           indicatorColor: Color(0xFF353050),
         ),
         tabBarTheme: const TabBarThemeData(
@@ -119,9 +119,9 @@ class SpotmateApp extends StatelessWidget {
         ),
         dividerColor: const Color(0xFF353149),
         iconTheme: const IconThemeData(color: Color(0xFFC6ADFF)),
-        scaffoldBackgroundColor: const Color(0xFF222951),
+        scaffoldBackgroundColor: const Color(0xFF151B2D),
         cardTheme: CardThemeData(
-          color: const Color(0xFF2C3861),
+          color: const Color(0xFF202A41),
           elevation: 0,
           shadowColor: const Color(0x16000000),
           margin: EdgeInsets.zero,
@@ -155,14 +155,14 @@ class SpotmateApp extends StatelessWidget {
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF222951),
+          backgroundColor: Color(0xFF151B2D),
           foregroundColor: Color(0xFFF4EEFF),
           elevation: 0,
           centerTitle: false,
         ),
         inputDecorationTheme: const InputDecorationTheme(
           filled: true,
-          fillColor: Color(0xFF2C3861),
+          fillColor: Color(0xFF202A41),
           contentPadding: EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
