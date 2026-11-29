@@ -499,9 +499,8 @@ class _CityOrbitMap extends StatelessWidget {
             fit: BoxFit.fill, filterQuality: FilterQuality.high,
             color: const Color(0xFF365778),
             colorBlendMode: BlendMode.srcIn,
-            errorBuilder: (_, __, ___) => const Center(
-              child: Text('India map unavailable offline',
-                style: TextStyle(color: Color(0xFFB9CBE3)))),
+            errorBuilder: (_, __, ___) => CustomPaint(
+              painter: _IndiaFallbackPainter()),
           )),
         ),
         // City labels are taken from the live Orbyx city table.
@@ -562,4 +561,31 @@ class _OrbitMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OrbitMapPainter old) => old.focus != focus || old.pins != pins;
+}
+
+/// Lightweight offline silhouette fallback while the full licensed map loads.
+class _IndiaFallbackPainter extends CustomPainter {
+  const _IndiaFallbackPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const coast = <Offset>[
+      Offset(.29,.05), Offset(.38,.06), Offset(.45,.13), Offset(.48,.24),
+      Offset(.57,.28), Offset(.61,.31), Offset(.67,.39), Offset(.75,.36),
+      Offset(.84,.32), Offset(.94,.37), Offset(.86,.45), Offset(.78,.43),
+      Offset(.72,.50), Offset(.65,.52), Offset(.59,.58), Offset(.56,.64),
+      Offset(.51,.72), Offset(.48,.82), Offset(.42,.94), Offset(.38,.96),
+      Offset(.32,.86), Offset(.28,.78), Offset(.24,.72), Offset(.19,.63),
+      Offset(.14,.56), Offset(.08,.51), Offset(.11,.42), Offset(.18,.36),
+      Offset(.22,.29), Offset(.27,.25), Offset(.30,.17),
+    ];
+    final path = Path()..addPolygon(
+      coast.map((p) => Offset(p.dx*size.width,p.dy*size.height)).toList(),true);
+    canvas.drawPath(path, Paint()..shader = const LinearGradient(
+      colors: [Color(0xFF375A79), Color(0xFF263A5D), Color(0xFF18243E)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(path,Paint()..color=const Color(0xFF6A98B9)
+      ..strokeWidth=1.6..style=PaintingStyle.stroke);
+  }
+  @override
+  bool shouldRepaint(covariant _IndiaFallbackPainter old) => false;
 }
