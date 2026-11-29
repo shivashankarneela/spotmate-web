@@ -173,11 +173,11 @@ class _AuthScreenState extends State<AuthScreen> {
           if (mounted) _showMessage('Check your username and password.');
           return;
         }
-        await OrbyxPassKey.enroll();
+        try { await OrbyxPassKey.enroll(); } catch (_) {}
       } else if (!await OrbyxPassKey.login(pin) && mounted) {
         _pinController.clear();
         setState(() { _misses++; _recovery = _misses >= 3; });
-        _showMessage(_recovery ? 'Use your username and password to continue.'
+        _showMessage(_recovery ? 'Use your User ID and password to continue.'
             : 'PASS KEY unavailable on this device. ${3-_misses} attempts remaining.');
       }
     } catch (_) {
@@ -280,7 +280,7 @@ class _AuthScreenState extends State<AuthScreen> {
       useMaterial3: true,
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: const Color(0xFF11121B),
+        fillColor: const Color(0xFF25345B),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
@@ -290,8 +290,8 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
     return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF0A0910),
-      body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
+      backgroundColor: const Color(0xFF242753),
+      body: ChatSpaceBackdrop(night: true, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;
@@ -343,7 +343,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
                   if (_recovery) ...[
                     TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(labelText:'Username or email')),
+                      decoration: const InputDecoration(labelText: 'User ID, username, or email')),
                     const SizedBox(height:14),
                     TextField(controller: _passwordController, enabled: !_isLoading, obscureText:_obscurePassword,
                       autofillHints: const [AutofillHints.password], onSubmitted: (_) => _handlePasswordSubmit(),
@@ -362,7 +362,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(height: 12),
-                  if (const bool.fromEnvironment('GOOGLE_OAUTH_ENABLED'))
+                  if (_recovery && const bool.fromEnvironment('GOOGLE_OAUTH_ENABLED'))
                     OutlinedButton(
                       onPressed: _isLoading ? null : () async {
                         try {
@@ -374,8 +374,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       },
                       child: const Text('Continue with Google'),
                     ),
-                  if (!_recovery) TextButton(onPressed: _isLoading ? null : () => setState(() => _recovery = true),
-                    child: const Text('Use password on a new device')),
                   TextButton(
                     onPressed: _isLoading || _switchingSound ? null : _switchMode,
                     child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'),

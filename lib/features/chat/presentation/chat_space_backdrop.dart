@@ -10,7 +10,14 @@ class ChatSpaceBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(painter: _SpacePainter(night, black), child: child),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xFF242753),
+        image: DecorationImage(image: AssetImage('assets/branding/orbit/nebula.webp'),
+          fit: BoxFit.cover),
+      ),
+      child: CustomPaint(painter: _SpacePainter(night, black), child: child),
+    ),
   );
 }
 
@@ -26,11 +33,10 @@ class _SpacePainter extends CustomPainter {
       center: const Alignment(.7, -.6),
       radius: 1.2,
       colors: night
-          ? const [Color(0xFF29234C), Color(0xFF10162B)]
-          : const [Color(0xFFE4E2F9), Color(0xFFF6F3FC)],
+          ? const [Color(0x682B285D), Color(0xCC182B55)]
+          : const [Color(0xBBE1E5FC), Color(0xF0EFF0FF)],
     );
-    canvas.drawRect(bounds, black ? (Paint()..color = const Color(0xFF050509))
-      : (Paint()..shader = gradient.createShader(bounds)));
+    canvas.drawRect(bounds, Paint()..shader = gradient.createShader(bounds));
     final random = math.Random(71);
     final stars = Paint()..color = night ? const Color(0x65D9D1FF) : const Color(0x587B68B8);
     for (var i = 0; i < 110; i++) {

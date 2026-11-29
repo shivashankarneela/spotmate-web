@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:video_player/video_player.dart';
+import '../../chat/presentation/chat_space_backdrop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PlanetSpec {
@@ -162,6 +165,8 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
   late final AnimationController _starCtrl;
   late final PageController _planetPageCtrl;
+  final _jet = VideoPlayerController.asset('assets/branding/orbit/jet.mp4');
+  bool _jetReady = false;
   late final JetSoundHook _sound;
 
   _Step _step = _Step.enterPlanet;
@@ -185,6 +190,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   @override
   void dispose() {
     _sound.player.dispose();
+    _jet.dispose();
     _planetPageCtrl.dispose();
     _starCtrl.dispose();
     super.dispose();
@@ -215,11 +221,23 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   Future<void> _launchShip() async {
-    _sound.startJetLoop();
     setState(() => _step = _Step.deployCapsule);
+    try {
+      if (!_jet.value.isInitialized) await _jet.initialize();
+      if (!mounted || _step != _Step.deployCapsule) return;
+      await _jet.setVolume(_sound.isMuted ? 0 : .7);
+      await _jet.setLooping(true);
+      if (!mounted || _step != _Step.deployCapsule) return;
+      setState(() => _jetReady = true);
+      await _jet.play();
+    } catch (_) {
+      if (mounted && _step == _Step.deployCapsule && !_sound.isMuted) _sound.startJetLoop();
+    }
   }
 
   Future<void> _deployCapsule() async {
+    if (_jet.value.isInitialized) await _jet.pause();
+    if (!mounted) return;
     _sound.deploy();
     setState(() => _step = _Step.deployParachute);
   }
@@ -254,7 +272,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _obsidian,
-      body: Stack(
+      body: ChatSpaceBackdrop(night: true, child: Stack(
         fit: StackFit.expand,
         children: [
           // Parallax Starfield / Cloud Warp
@@ -322,6 +340,10 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                   _soundMuted = !_soundMuted;
                                   _sound.isMuted = _soundMuted;
                                 });
+                                if (_jetReady) {
+                                  _jet.setVolume(_soundMuted ? 0 : .7);
+                                  return;
+                                }
                                 if (_soundMuted) {
                                   _sound.stopJetLoop();
                                 } else {
@@ -351,7 +373,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -373,6 +395,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
         Expanded(
           child: PageView.builder(
+            scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
             controller: _planetPageCtrl,
             itemCount: kSolarSystemPlanets.length,
             onPageChanged: (idx) => setState(() => _activePlanetIdx = idx),
@@ -548,7 +571,9 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         ),
         ),
         const SizedBox(height: 24),
-        _art('capsule'),
+        if (_jetReady) Expanded(child: Center(child: AspectRatio(
+          aspectRatio: _jet.value.aspectRatio, child: VideoPlayer(_jet),
+        ))) else _art('capsule'),
         const SizedBox(height: 30),
         _NeonDropdown(
           prefix: 'State: ',

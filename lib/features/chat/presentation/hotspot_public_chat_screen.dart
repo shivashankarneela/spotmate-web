@@ -2133,7 +2133,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       resizeToAvoidBottomInset: true,
       backgroundColor: _backgroundColors[_cityBackground] ?? const Color(0xFFFFF8F8),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFF8F8),
+        backgroundColor: const Color(0xFF29365C),
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? TextButton.icon(
           onPressed: widget.onPickRegion,
@@ -2209,7 +2209,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           if (!widget.isCityChat) Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            color: const Color(0xFFE9F2EC),
+            color: const Color(0xFF34456F),
             child:Row(children:[
               Icon(_isRoomLocked?Icons.lock_rounded:Icons.workspace_premium_rounded,
                 color:const Color(0xFFB9821C),size:20),
@@ -2455,7 +2455,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28),
+                decoration: BoxDecoration(color: const Color(0xFF34456F), borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: themeAccent.withOpacity(.16))),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',

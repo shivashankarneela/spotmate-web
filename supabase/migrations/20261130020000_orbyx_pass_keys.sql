@@ -60,7 +60,9 @@ end $$;
 create function public.orbyx_recovery_email(handle text) returns text language sql security definer
 set search_path = '' as $$
   select u.email from auth.users u join public.user_profiles p on p.id=u.id
-  where lower(to_jsonb(p)->>'username')=lower(handle) limit 1
+  left join private.spotmate_ids i on i.user_id=u.id
+  where lower(i.spotmate_id)=lower(handle) or lower(p.username)=lower(handle)
+  order by (lower(i.spotmate_id)=lower(handle)) desc nulls last, u.id limit 1
 $$;
 revoke all on function private.allocate_orbyx_key(uuid),private.allocate_new_orbyx_key(),
   public.my_orbyx_key(),public.trust_orbyx_device(text),public.verify_orbyx_device(text,text),

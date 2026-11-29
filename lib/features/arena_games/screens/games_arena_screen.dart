@@ -152,7 +152,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF0D0D19),
+              backgroundColor: const Color(0xFF222951),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Text(
                 'Challenge a player',
@@ -265,10 +265,10 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D19),
+      backgroundColor: const Color(0xFF222951),
       appBar: AppBar(
         leading: const BackButton(),
-        backgroundColor: const Color(0xFF0D0D19),
+        backgroundColor: const Color(0xFF222951),
         elevation: 0,
         title: const Text(
           'Games Arena',

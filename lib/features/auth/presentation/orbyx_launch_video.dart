@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../chat/presentation/chat_space_backdrop.dart';
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -69,10 +70,10 @@ class _OrbyxLaunchVideoState extends State<OrbyxLaunchVideo> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    body: SafeArea(child: Stack(fit: StackFit.expand, children: [
+    backgroundColor: const Color(0xFF242753),
+    body: ChatSpaceBackdrop(night: true, child: SafeArea(child: Stack(fit: StackFit.expand, children: [
       Center(child: _ready
-          ? AspectRatio(aspectRatio: _video.value.aspectRatio, child: VideoPlayer(_video))
+          ? AspectRatio(aspectRatio: _video.value.aspectRatio, child: ShaderMask(blendMode: BlendMode.dstIn, shaderCallback: (bounds) => const RadialGradient(radius: .72, colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, .57, 1]).createShader(bounds), child: VideoPlayer(_video)))
           : Image.asset('assets/branding/orbit/orbyx-logo.webp', fit: BoxFit.contain)),
       Positioned(top: 8, right: 12, child: Row(children: [
         IconButton(
@@ -90,7 +91,7 @@ class _OrbyxLaunchVideoState extends State<OrbyxLaunchVideo> {
           icon: Icon(_sound ? Icons.volume_up_outlined : Icons.volume_off_outlined),
         ),
         TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: Colors.white))),
-      ])),
-    ])),
+      ]))),
+    ]))),
   );
 }

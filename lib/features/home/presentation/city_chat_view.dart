@@ -40,17 +40,13 @@ class _CityChatViewState extends State<CityChatView> {
     try {
       final cities = await _client.from('cities')
           .select('id,name,state').eq('is_active', true).order('name');
-      final user = _client.auth.currentUser;
-      final profile = user == null ? null : await _client.from('user_profiles')
-          .select('city_id').eq('id', user.id).maybeSingle();
       if (!mounted) return;
-      final preferred = cities.where((city) => city['id'] == profile?['city_id']);
       setState(() {
         _cities = cities;
         _loading = false;
         _error = null;
       });
-      if (preferred.isNotEmpty) await _enter(preferred.first);
+
     } catch (_) {
       if (mounted) setState(() {
         _loading = false;
@@ -190,7 +186,20 @@ class _CityChatViewState extends State<CityChatView> {
                 _enter(city);
               }
             }, child: Text(_error!))
-          : FilledButton(onPressed: _pickRegion, child: const Text('Choose your city'))),
+          : ListView(
+              padding: const EdgeInsets.all(24),
+              children: [
+                Text('Choose your city', style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 12),
+                for (final city in _cities)
+                  ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: Text(city['name'].toString()),
+                    subtitle: Text(city['state'].toString()),
+                    onTap: () => _enter(city),
+                  ),
+              ],
+            )),
     );
   }
 }
