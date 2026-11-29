@@ -451,23 +451,30 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                               ],
                             ),
                             child: ClipOval(child: Stack(fit: StackFit.expand, children: [
-                              if (p.hdAssetPath != null)
-                                Image.asset(p.hdAssetPath!, fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (_, __, ___) => DecoratedBox(
-                                    decoration: BoxDecoration(gradient: RadialGradient(
-                                      center: const Alignment(-.35, -.4),
-                                      radius: 1.1, colors: p.gradientColors))),
-                                )
-                              else DecoratedBox(decoration: BoxDecoration(
+                              // NASA planet photography (a 3x3 solar-system composite).
+                              // The same remote image is decoded once and reused for each tile.
+                              DecoratedBox(decoration: BoxDecoration(
                                 gradient: RadialGradient(center: const Alignment(-.35, -.4),
                                   radius: 1.1, colors: p.gradientColors))),
+                              OverflowBox(
+                                alignment: Alignment(-.80 + .80 * (idx % 3),
+                                  -1.0 + (idx ~/ 3).toDouble()),
+                                minWidth: 900, maxWidth: 900,
+                                minHeight: 506, maxHeight: 506,
+                                child: Image.network(
+                                  'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/10/planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print-1.jpg?format=jpeg&w=1600',
+                                  width: 900, height: 506, fit: BoxFit.fill,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                                ),
+                              ),
                               // Consistent directional light and soft terminator for a spherical look.
                               const DecoratedBox(decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                  colors: [Color(0x44FFFFFF), Color(0x00000000),
-                                    Color(0x99000716)],
+                                  colors: [Color(0x22FFFFFF), Color(0x00000000),
+                                    Color(0x66000716)],
                                   stops: [0, .43, 1],
                                 ),
                               )),
@@ -517,6 +524,9 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           ),
         ),
 
+        const Text('Planet imagery: NASA spacecraft / observatory composite',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF9FAAC3), fontSize: 10)),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
             onPressed: _activePlanetIdx == 0 ? null : () => _moveToPlanet(_activePlanetIdx - 1)),
