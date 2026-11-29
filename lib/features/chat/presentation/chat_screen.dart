@@ -1,3 +1,4 @@
+import 'limited_chat_photo.dart';
 import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'call_media.dart';
@@ -128,7 +129,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _messages.where((message) => message['id'] == id).firstOrNull;
 
   Widget _quotedMessage(Map<String, dynamic>? message) {
-    final body = message?['message']?.toString();
+    final body = LimitedChatPhoto.previewText(message?['message']?.toString());
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -943,15 +944,29 @@ class _ChatScreenState extends State<ChatScreen> {
     } finally { if(mounted) setState(()=>_isUploadingImage = false); }
   }
   Future<void> _pickAndSendPhoto() async {
+    final mode = await LimitedChatPhoto.chooseMode(context);
+    if (mode == null || !mounted) return;
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1024, imageQuality: 82);
-    if (pickedFile == null) return;
+    if (pickedFile == null || !mounted) return;
 
     setState(() => _isUploadingImage = true);
 
     try {
       final image = await prepareSpotmateImage(
           await pickedFile.readAsBytes(), maxBytes: maxAttachmentSize);
+      if (mode != 0) {
+        final reply = _replyTarget;
+        await LimitedChatPhoto.send(
+          image: image, target: widget.conversationId, room: false, limit: mode,
+          reply: reply?['id']?.toString(),
+        );
+        if (mounted && identical(_replyTarget, reply)) {
+          setState(() => _replyTarget = null);
+        }
+        _scrollToBottom();
+        return;
+      }
       final fileName = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.${image.extension}';
 
       await _supabase.storage.from('chat_media').uploadBinary(
@@ -1316,6 +1331,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           final isRead = msg['read_at'] != null;
                           final imageUrl = msg['image_url'] as String?;
                           final text = msg['message']?.toString() ?? '';
+                          final limitedPhoto = LimitedChatPhoto.parse(text);
                           final mediaCard=sharedMediaCard(context,text);
                           final time = DateTime.tryParse(msg['created_at'] ?? '')?.toLocal();
                           final formattedTime = time != null ? DateFormat('hh:mm a').format(time) : '';
@@ -1399,7 +1415,14 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 overflow:TextOverflow.ellipsis,
                                                 style:TextStyle(color:isMe?_chatTheme.outgoingText:_chatTheme.text))),
                                             ]))),
-                                      if(mediaCard!=null) mediaCard else if (text.isNotEmpty && text != '📷 Photo' &&
+                                      if (limitedPhoto != null)
+                                        LimitedChatPhotoButton(
+                                          key: ValueKey(limitedPhoto.id),
+                                          photo: limitedPhoto,
+                                          isSender: isMe,
+                                          color: isMe ? _chatTheme.outgoingText : _chatTheme.accent,
+                                        )
+                                      else if(mediaCard!=null) mediaCard else if (text.isNotEmpty && text != '📷 Photo' &&
                                           msg['attachment_path'] == null)
                                         Padding(
                                           padding: const EdgeInsets.symmetric(horizontal: 4.0),

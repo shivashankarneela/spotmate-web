@@ -1,3 +1,4 @@
+import 'limited_chat_photo.dart';
 import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'room_presence.dart';
@@ -1435,6 +1436,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   Future<void> _pickRoomPhoto({bool gifOnly = false}) async {
     if (_mediaBusy || _recording || _sending) return;
+    final mode = gifOnly ? 0 : await LimitedChatPhoto.chooseMode(context);
+    if (mode == null || !mounted || _mediaBusy || _recording || _sending) return;
     setState(() => _mediaBusy = true);
     try {
       final result = await FilePicker.platform.pickFiles(withData: true, type: gifOnly ? FileType.custom : FileType.any, allowedExtensions: gifOnly ? ['gif'] : null);
@@ -1444,7 +1447,15 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       const maxSize = 5 * 1024 * 1024;
       if (bytes.length > maxSize) throw const FormatException('Choose an image under 5 MB.');
       final signature = bytes.length >= 6 ? String.fromCharCodes(bytes.take(6)) : '';
-      if (signature == 'GIF87a' || signature == 'GIF89a') {
+      if (mode != 0) {
+        final image = await prepareSpotmateImage(bytes, maxBytes: maxSize);
+        final reply = _replyId;
+        await LimitedChatPhoto.send(
+          image: image, target: widget.hotspotId, room: true, limit: mode, reply: reply,
+        );
+        if (mounted && _replyId == reply) setState(_clearReply);
+        _scrollToLatest();
+      } else if (signature == 'GIF87a' || signature == 'GIF89a') {
         await _uploadMedia(bytes, 'gif', 'image/gif', 'photo');
       } else {
         if (gifOnly) throw const FormatException('Choose a GIF file.');
@@ -2309,11 +2320,12 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                               final target = _messagesById[replyId];
                               if (target != null && _visibleMessage(target)) {
                                 replyBody = target['deleted_at'] != null ? 'Message deleted' :
-                                    target['body']?.toString();
+                                    LimitedChatPhoto.previewText(target['body']?.toString());
                                 final sender = target['user_profiles'] as Map?;
                                 replyName = target['sender_id'] == _userId ? 'You' :
                                     sender?['name']?.toString();
                               }
+                              final limitedPhoto = LimitedChatPhoto.parse(body);
                               final mediaPath = message['media_path'] as String?;
                               final mediaKind = message['media_kind'] as String?;
                               final counts=_reactionCounts[message['id']?.toString()] ?? {};
@@ -2380,7 +2392,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                             replyBody ?? (widget.isCityChat ? 'Earlier message' : 'Original message unavailable'), themeAccent),
                                         GestureDetector(
                                           behavior: HitTestBehavior.opaque,
-                                          onTap: mine || removed || mediaPath != null
+                                          onTap: mine || removed || mediaPath != null || limitedPhoto != null
                                               ? null
                                               : () => _mentionSender((profile?['username'] ?? profile?['name'])?.toString()),
                                           onLongPress: removed ? null : () => _messageActions(message, mine ? 'You' : name),
@@ -2388,6 +2400,12 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                           child: removed
                                             ? const Text('Message deleted', style: TextStyle(
                                                 color: Colors.grey, fontStyle: FontStyle.italic))
+                                            : limitedPhoto != null
+                                              ? LimitedChatPhotoButton(
+                                                  key: ValueKey(limitedPhoto.id),
+                                                  photo: limitedPhoto,
+                                                  isSender: mine,
+                                                )
                                             : mediaPath != null && mediaKind != null
                                               ? _roomMedia(mediaPath, mediaKind, body)
                                               : Text(body, style: const TextStyle(fontSize: 14, color: ink)),

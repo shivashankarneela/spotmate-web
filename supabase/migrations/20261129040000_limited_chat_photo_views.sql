@@ -75,3 +75,49 @@ revoke all on function public.claim_limited_chat_photo(uuid, uuid)
 from public, anon, authenticated;
 grant execute on function public.claim_limited_chat_photo(uuid, uuid)
 to service_role;
+
+create table public.pending_limited_chat_photos (
+  id uuid primary key,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  view_limit smallint not null check (view_limit in (1, 2))
+);
+
+alter table public.pending_limited_chat_photos enable row level security;
+revoke all on public.pending_limited_chat_photos from public, anon, authenticated;
+grant select, insert, delete on public.pending_limited_chat_photos to service_role;
+
+-- Attach a staged photo in the same transaction as the normal, RLS-checked send.
+create function public.attach_limited_chat_photo()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  marker text;
+  photo_id uuid;
+  photo_limit smallint;
+begin
+  marker := case when TG_TABLE_NAME = 'messages' then to_jsonb(new)->>'message'
+                 else to_jsonb(new)->>'body' end;
+  if marker is null or marker !~ '^\[hb-photo:[0-9a-f-]{36}:[12]\]$' then
+    return new;
+  end if;
+  photo_id := split_part(marker, ':', 2)::uuid;
+  delete from public.pending_limited_chat_photos
+    where id = photo_id and sender_id = new.sender_id
+      and view_limit = substring(split_part(marker, ':', 3), 1, 1)::smallint
+    returning view_limit into photo_limit;
+  if not found then raise exception 'Photo upload could not be verified'; end if;
+
+  insert into public.limited_chat_photos
+    (id, direct_message_id, room_message_id, object_path, view_limit)
+  values (photo_id, case when TG_TABLE_NAME = 'messages' then new.id end,
+    case when TG_TABLE_NAME = 'hotspot_messages' then new.id end,
+    photo_id::text, photo_limit);
+  return new;
+end;
+$$;
+revoke all on function public.attach_limited_chat_photo() from public, anon, authenticated;
+
+create trigger attach_limited_chat_photo after insert on public.messages
+for each row execute function public.attach_limited_chat_photo();
+create trigger attach_limited_chat_photo after insert on public.hotspot_messages
+for each row execute function public.attach_limited_chat_photo();
