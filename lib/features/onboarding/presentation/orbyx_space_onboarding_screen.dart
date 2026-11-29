@@ -217,27 +217,18 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     ),
   ));
 
-  // Genuine NASA photography, kept as a separate layer over the cosmic scene.
-  // Wikimedia hosts these NASA/public-domain images with stable file redirects.
-  // The original local illustrations remain as offline fallbacks.
-  Widget _nasaScene(String kind) {
-    final isRocket = kind == 'rocket';
-    final source = isRocket
-      ? 'https://commons.wikimedia.org/wiki/Special:Redirect/file/'
-        'Launch_of_Artemis_1_%28KSC-20221116-PH-KED01_0007%29.jpg?width=900'
-      : 'https://commons.wikimedia.org/wiki/Special:Redirect/file/'
-        'Orion_splashdown_image.jpg?width=900';
-    return Image.network(source, fit: BoxFit.cover,
-      filterQuality: FilterQuality.high,
-      loadingBuilder: (context, child, progress) =>
-        progress == null ? child : Image.asset(
-          'assets/branding/orbit/${isRocket ? 'capsule' : 'parachute'}.webp',
-          fit: BoxFit.contain, filterQuality: FilterQuality.high),
-      errorBuilder: (context, error, stack) => Image.asset(
-        'assets/branding/orbit/${isRocket ? 'capsule' : 'parachute'}.webp',
-        fit: BoxFit.contain, filterQuality: FilterQuality.high),
-    );
-  }
+  // Approved hero art is bundled with the app for crisp, predictable
+  // mobile rendering, including offline and restricted-network use.
+  Widget _nasaScene(String kind) => Image.asset(
+    kind == 'rocket'
+      ? 'assets/branding/orbit/orbyx_rocket_hero.webp'
+      : 'assets/branding/orbit/orbyx_parachute_hero.webp',
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.high,
+    errorBuilder: (_, __, ___) => Image.asset(
+      'assets/branding/orbit/${kind == 'rocket' ? 'capsule' : 'parachute'}.webp',
+      fit: BoxFit.contain, filterQuality: FilterQuality.high),
+  );
 
   int get _stepIndex => _step.index;
 
@@ -454,77 +445,38 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (p.isHabitable) SizedBox.square(dimension: 174, child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const RadialGradient(
-                          colors: [Colors.white, Colors.white, Colors.transparent],
-                          stops: [0, .92, 1],
-                        ).createShader(bounds),
-                        child: Image.asset('assets/branding/orbit/earth.webp',
-                          fit: BoxFit.cover, filterQuality: FilterQuality.high),
-                      ))
-                      else Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          RepaintBoundary(child: Container(
-                            width: 162,
-                            height: 162,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: p.gradientColors.first.withValues(alpha: .28),
-                                  blurRadius: 26, spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(child: Stack(fit: StackFit.expand, children: [
-                              // NASA planet photography (a 3x3 solar-system composite).
-                              // The same remote image is decoded once and reused for each tile.
-                              DecoratedBox(decoration: BoxDecoration(
-                                gradient: RadialGradient(center: const Alignment(-.35, -.4),
-                                  radius: 1.1, colors: p.gradientColors))),
-                              OverflowBox(
-                                alignment: Alignment(-.80 + .80 * (idx % 3),
-                                  -1.0 + (idx ~/ 3).toDouble()),
-                                minWidth: 900, maxWidth: 900,
-                                minHeight: 506, maxHeight: 506,
-                                child: Image.network(
-                                  'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/10/planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print-1.jpg?format=jpeg&w=1600',
-                                  width: 900, height: 506, fit: BoxFit.fill,
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                                ),
+                      SizedBox(
+                        height: 185,
+                        width: 215,
+                        child: RepaintBoundary(child: Center(child:
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 260),
+                            width: isCurrent ? 185 : 164,
+                            height: isCurrent ? 185 : 164,
+                            child: switch (p.name) {
+                              'Earth' => Image.asset(
+                                'assets/branding/orbit/orbyx_planet_earth.webp',
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high),
+                              'Mars' => Image.asset(
+                                'assets/branding/orbit/orbyx_planet_mars.webp',
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high),
+                              'Saturn' => Image.asset(
+                                'assets/branding/orbit/orbyx_planet_saturn.webp',
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high),
+                              _ => Container(
+                                decoration: BoxDecoration(shape: BoxShape.circle,
+                                  gradient: RadialGradient(center: const Alignment(-.3, -.4),
+                                    colors: p.gradientColors),
+                                  boxShadow: [BoxShadow(
+                                    color: p.gradientColors.first.withValues(alpha: .35),
+                                    blurRadius: 18)]),
                               ),
-                              // Consistent directional light and soft terminator for a spherical look.
-                              const DecoratedBox(decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                  colors: [Color(0x22FFFFFF), Color(0x00000000),
-                                    Color(0x66000716)],
-                                  stops: [0, .43, 1],
-                                ),
-                              )),
-                            ])),
-                          )),
-                          if (p.hasRing) Transform.rotate(
-                            angle: -.30,
-                            child: Container(
-                              width: 218, height: 70,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: _gold.withValues(alpha: .72), width: 2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(color: _gold.withValues(alpha: .12),
-                                    blurRadius: 14),
-                                ],
-                              ),
-                            ),
+                            },
                           ),
-                        ],
+                        )),
                       ),
                       const SizedBox(height: 13),
                       Text(
@@ -705,14 +657,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                 tween: Tween(begin: 1.0, end: 1.035),
                 curve: Curves.easeInOut,
                 builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => const RadialGradient(
-                    radius: .8,
-                    colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
-                    stops: [0, .54, .79, 1],
-                  ).createShader(bounds),
-                  child: _nasaScene('rocket')),
+                child: _nasaScene('rocket'),
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
