@@ -4,7 +4,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:video_player/video_player.dart';
 import '../../chat/presentation/chat_space_backdrop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -165,8 +164,6 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
   late final AnimationController _starCtrl;
   late final PageController _planetPageCtrl;
-  final _jet = VideoPlayerController.asset('assets/branding/orbit/jet.mp4');
-  bool _jetReady = false;
   bool _deploying = false;
   late final JetSoundHook _sound;
 
@@ -192,7 +189,6 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   @override
   void dispose() {
     _sound.player.dispose();
-    _jet.dispose();
     _planetPageCtrl.dispose();
     _starCtrl.dispose();
     super.dispose();
@@ -233,35 +229,20 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   Future<void> _launchShip() async {
-    setState(() => _step = _Step.deployCapsule);
-    try {
-      if (!_jet.value.isInitialized) await _jet.initialize();
-      if (!mounted || _step != _Step.deployCapsule) return;
-      await _jet.setVolume(_sound.isMuted ? 0 : .7);
-      await _jet.setLooping(false);
-      if (!mounted || _step != _Step.deployCapsule) return;
-      setState(() => _jetReady = true);
-      await _jet.play();
-    } catch (_) {
-      if (mounted && _step == _Step.deployCapsule && !_sound.isMuted) _sound.startJetLoop();
-    }
+    if (!mounted) return;
+    setState(() { _deploying = false; _step = _Step.deployCapsule; });
+    // Keep the original rocket artwork; do not initialize or play video.
+    await _sound.startJetLoop();
   }
 
   Future<void> _deployCapsule() async {
     if (_deploying) return;
     final animated = !MediaQuery.disableAnimationsOf(context);
     setState(() => _deploying = true);
-    if (_jetReady) {
-      try { await _jet.setVolume(0); } catch (_) {}
-    }
-    if (animated) await Future<void>.delayed(const Duration(milliseconds: 360));
+    if (animated) await Future<void>.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
-    _sound.deploy();
-    setState(() => _step = _Step.deployParachute);
-    if (animated) await Future<void>.delayed(const Duration(milliseconds: 650));
-    if (_jetReady && mounted) {
-      try { await _jet.pause(); } catch (_) {}
-    }
+    await _sound.deploy();
+    if (mounted) setState(() => _step = _Step.deployParachute);
   }
 
   Future<void> _onCityTapped(String city) async {
@@ -362,10 +343,6 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                   _soundMuted = !_soundMuted;
                                   _sound.isMuted = _soundMuted;
                                 });
-                                if (_jetReady) {
-                                  _jet.setVolume(_soundMuted ? 0 : .7);
-                                  return;
-                                }
                                 if (_soundMuted) {
                                   _sound.stopJetLoop();
                                 } else {
@@ -627,19 +604,31 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         ),
         const SizedBox(height: 24),
         Expanded(child: AnimatedOpacity(
-          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 360),
+          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 450),
           opacity: _deploying ? 0 : 1,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(26),
             child: Stack(fit: StackFit.expand, children: [
-              Image.asset('assets/branding/orbit/capsule.webp', fit: BoxFit.cover),
-              AnimatedOpacity(
-                opacity: _jetReady ? 1 : 0,
-                duration: const Duration(milliseconds: 420),
-                child: _jetReady ? Center(child: AspectRatio(
-                  aspectRatio: _jet.value.aspectRatio, child: VideoPlayer(_jet),
-                )) : const SizedBox.shrink(),
+              // A single original rocket image, with subtle cinematic movement.
+              TweenAnimationBuilder<double>(
+                duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 6500),
+                tween: Tween(begin: 1.0, end: 1.035),
+                curve: Curves.easeInOut,
+                builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                child: Image.asset('assets/branding/orbit/capsule.webp',
+                  fit: BoxFit.cover, filterQuality: FilterQuality.high),
               ),
+              IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: .20),
+                    Colors.transparent,
+                    const Color(0xFF0A1635).withValues(alpha: .30),
+                  ],
+                  stops: const [0, .52, 1],
+                ),
+              ))),
             ]),
           ),
         )),
