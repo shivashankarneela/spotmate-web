@@ -46,7 +46,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF1C263B),
       appBar: AppBar(title: const Text('Friends')),
+
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _friends,
         builder: (context, snapshot) {
@@ -73,13 +75,17 @@ class _FriendsScreenState extends State<FriendsScreen> {
               itemBuilder: (context, index) {
                 final friend = friends[index];
                 final username = friend['username'] as String?;
-                return ListTile(
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  color: const Color(0xFF283650),
+                  child: ListTile(
                   leading: _friendAvatar(friend),
-                  title: Text(friend['name'] as String? ?? 'Friend'),
+                  title: Text(friend['name'] as String? ?? 'Friend',
+                    style: const TextStyle(color: Color(0xFFF5F7FD), fontWeight: FontWeight.w700)),
                   subtitle: Text([
                     if (username != null) '@$username',
                     friend['city'] as String? ?? 'Outside city rooms',
-                  ].join(' · ')),
+                  ].join(' · '), style: const TextStyle(color: Color(0xFFCAD5E8))),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => UserProfileDetailScreen(
@@ -88,7 +94,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       ),
                     ),
                   ),
-                );
+                ));
               },
             ),
           );
@@ -155,21 +161,26 @@ class _FriendsPreviewState extends State<FriendsPreview> {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero, color: Colors.white, elevation: 0,
+    margin: EdgeInsets.zero, color: const Color(0xFF283650), elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+      side: const BorderSide(color: Color(0xFF405170))),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text('Friends', style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(child: Text('Friends', style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: const Color(0xFFF5F7FD)))),
           TextButton(onPressed: () => _open(const FriendsScreen()), child: const Text('View all')),
         ]),
         FutureBuilder<List<Map<String, dynamic>>>(
           future: _friends,
           builder: (context, snapshot) {
-            if (snapshot.hasError) return const Text('Friends are temporarily unavailable.');
+            if (snapshot.hasError) return const Text('Friends are temporarily unavailable.',
+              style: TextStyle(color: Color(0xFFCAD5E8)));
             if (!snapshot.hasData) return const LinearProgressIndicator();
             final friends = snapshot.data!;
-            if (friends.isEmpty) return const Text('No friends yet');
+            if (friends.isEmpty) return const Text('No friends yet',
+              style: TextStyle(color: Color(0xFFCAD5E8)));
             return Wrap(spacing: 10, runSpacing: 10, children: [
               for (final friend in friends.take(4))
                 SizedBox(width: 112, child: InkWell(
@@ -184,11 +195,12 @@ class _FriendsPreviewState extends State<FriendsPreview> {
                       _friendAvatar(friend),
                       const SizedBox(height: 6),
                       Text(friend['name'] as String? ?? 'Friend',
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFF5F7FD), fontWeight: FontWeight.w600)),
                       Text(friend['city'] as String? ?? 'Outside city rooms',
                         maxLines: 2, textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFFCAD5E8))),
                     ]),
                   ),
                 )),
