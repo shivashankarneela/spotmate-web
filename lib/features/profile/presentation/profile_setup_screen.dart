@@ -51,7 +51,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         setState(() {
           _cities = List<Map<String, dynamic>>.from(response);
           if (_cities.isNotEmpty) {
-            _selectedCityId = profile?['city_id'] ?? _cities.first['id'];
+            final preferred = _cities.where((city) =>
+              city['state'] == user.userMetadata?['orbit_state'] &&
+              city['name'] == user.userMetadata?['orbit_city']).firstOrNull;
+            _selectedCityId = profile?['city_id'] ?? preferred?['id'] ?? _cities.first['id'];
           }
           if (profile != null) {
             _gender = profile['gender'] ?? _gender;
