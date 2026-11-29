@@ -43,7 +43,18 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     unawaited(_loadOrbitSelection());
+    unawaited(_checkTrustedDevice());
     _activityRefresh = Timer.periodic(const Duration(seconds: 30), (_) => _refreshActivity());
+  }
+
+  Future<void> _checkTrustedDevice() async {
+    try {
+      final trusted = await OrbyxPassKey.hasTrustedDevice();
+      if (mounted && !trusted) setState(() => _recovery = true);
+    } catch (_) {
+      // Password recovery remains available when device storage is unavailable.
+      if (mounted) setState(() => _recovery = true);
+    }
   }
 
   Future<void> _loadOrbitSelection() async {
@@ -158,25 +169,53 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_isLoading) return;
     final handle = _emailController.text.trim();
     final pin = _pinController.text;
-    if (!_recovery && pin.length != 6) { _showMessage('Enter your six-digit PASS KEY.'); return; }
+    if (!_recovery && !RegExp(r'^\d{6}$').hasMatch(pin)) {
+      _showMessage('Enter your six-digit PASS KEY.');
+      return;
+    }
+    if (_recovery && (handle.isEmpty || _passwordController.text.isEmpty)) {
+      _showMessage('Enter your User ID or email and password.');
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       if (_recovery) {
         if (handle.contains('@')) {
-          await _supabase.auth.signInWithPassword(email: handle, password: _passwordController.text);
+          await _supabase.auth.signInWithPassword(
+            email: handle, password: _passwordController.text);
         } else if (!await OrbyxPassKey.recover(handle, _passwordController.text)) {
-          if (mounted) _showMessage('Check your username and password.');
+          if (mounted) _showMessage('Check your User ID and password.');
           return;
         }
+        if (mounted) setState(() { _misses = 0; _pinController.clear(); });
         try { await OrbyxPassKey.enroll(); } catch (_) {}
-      } else if (!await OrbyxPassKey.login(pin) && mounted) {
-        _pinController.clear();
-        setState(() { _misses++; _recovery = _misses >= 3; });
-        _showMessage(_recovery ? 'Use your User ID and password to continue.'
-            : 'PASS KEY unavailable on this device. ${3-_misses} attempts remaining.');
+      } else {
+        // A missing trusted-device token is not an incorrect passkey attempt.
+        if (!await OrbyxPassKey.hasTrustedDevice()) {
+          if (mounted) setState(() { _recovery = true; _pinController.clear(); });
+          if (mounted) _showMessage('This device is not linked. Sign in with your User ID and password.');
+          return;
+        }
+        final signedIn = await OrbyxPassKey.login(pin);
+        if (!mounted) return;
+        if (signedIn) {
+          setState(() { _misses = 0; _pinController.clear(); });
+        } else {
+          final attempts = _misses + 1;
+          setState(() {
+            _misses = attempts;
+            _recovery = attempts >= 3;
+            _pinController.clear();
+          });
+          _showMessage(_recovery
+              ? 'Three incorrect PASS KEY attempts. Sign in with your User ID and password.'
+              : 'Incorrect PASS KEY. ${3 - attempts} attempts remaining.');
+        }
       }
     } catch (_) {
-      if (mounted) _showMessage(_recovery ? 'Could not sign in. Check your credentials and connection.' : 'Could not reach PASS KEY login. Try again.');
+      if (mounted) _showMessage(_recovery
+          ? 'Could not sign in. Check your credentials and connection.'
+          : 'Could not verify PASS KEY. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -344,6 +383,11 @@ class _AuthScreenState extends State<AuthScreen> {
                     inputFormatters:[FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                     onSubmitted: (_) => _handlePasswordSubmit(),
                     decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
+                  if (!_recovery) const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('After 3 incorrect attempts, sign in using your User ID and password.',
+                      style: TextStyle(fontSize: 12, color: Colors.white70)),
+                  ),
                   if (_recovery) ...[
                     TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(labelText: 'User ID, username, or email')),
