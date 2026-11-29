@@ -59,32 +59,34 @@ class SpotmateApp extends StatelessWidget {
         splashColor: const Color(0x229D7DF9),
         highlightColor: const Color(0x149D7DF9),
         primaryColor: const Color(0xFF7654BD),
-        canvasColor: const Color(0xFF151920),
+        canvasColor: const Color(0xFF1C263B),
+        textSelectionTheme: const TextSelectionThemeData(
+          cursorColor: Color(0xFFC8B5FF), selectionColor: Color(0x665C78AE)),
         dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFF242C38),
+          backgroundColor: const Color(0xFF283650),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF242C38),
-          modalBackgroundColor: Color(0xFF242C38),
+          backgroundColor: Color(0xFF283650),
+          modalBackgroundColor: Color(0xFF283650),
           showDragHandle: true,
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: const Color(0xFF28344D),
+          backgroundColor: const Color(0xFF30405E),
           selectedColor: const Color(0xFF353050),
           labelStyle: const TextStyle(color: Color(0xFFF4EEFF)),
           side: const BorderSide(color: Color(0xFF48415C)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         navigationBarTheme: const NavigationBarThemeData(
-          backgroundColor: Color(0xFF242C38),
+          backgroundColor: Color(0xFF283650),
           indicatorColor: Color(0xFF353050),
         ),
         tabBarTheme: const TabBarThemeData(
           labelColor: Color(0xFFD6E0F2),
           unselectedLabelColor: Color(0xFFC0B6D7),
           indicatorColor: Color(0xFF7654BD),
-          dividerColor: Color(0xFF353149),
+          dividerColor: Color(0xFF405170),
         ),
 
         // Orbyx space palette for application surfaces and controls.
@@ -117,17 +119,17 @@ class SpotmateApp extends StatelessWidget {
           backgroundColor: Color(0xFF7654BD),
           foregroundColor: Colors.white,
         ),
-        dividerColor: const Color(0xFF353149),
+        dividerColor: const Color(0xFF405170),
         iconTheme: const IconThemeData(color: Color(0xFFD6E0F2)),
-        scaffoldBackgroundColor: const Color(0xFF151920),
+        scaffoldBackgroundColor: const Color(0xFF1C263B),
         cardTheme: CardThemeData(
-          color: const Color(0xFF242C38),
+          color: const Color(0xFF283650),
           elevation: 0,
           shadowColor: const Color(0x16000000),
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(20)),
-            side: BorderSide(color: Color(0xFF353149)),
+            side: BorderSide(color: Color(0xFF405170)),
           ),
         ),
         textTheme: const TextTheme(
@@ -151,29 +153,29 @@ class SpotmateApp extends StatelessWidget {
             color: Color(0xFFF4EEFF),
           ),
           bodyMedium: TextStyle(
-            color: Color(0xFFC5BAD7),
+            color: Color(0xFFCAD5E8),
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF151920),
+          backgroundColor: Color(0xFF1C263B),
           foregroundColor: Color(0xFFF4EEFF),
           elevation: 0,
           centerTitle: false,
         ),
         inputDecorationTheme: const InputDecorationTheme(
           filled: true,
-          fillColor: Color(0xFF242C38),
+          fillColor: Color(0xFF283650),
           contentPadding: EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFF353149)),
+            borderSide: BorderSide(color: Color(0xFF405170)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFF353149)),
+            borderSide: BorderSide(color: Color(0xFF405170)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
