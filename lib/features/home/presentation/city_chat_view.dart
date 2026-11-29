@@ -11,6 +11,8 @@ import '../../chat/presentation/hotspot_public_chat_screen.dart';
 import '../../hotspots/presentation/create_community_hotspot_screen.dart';
 import '../../profile/presentation/user_profile_detail_screen.dart';
 import '../../../core/widgets/spotmate_avatar.dart';
+import '../../../core/widgets/orbyx_cosmic_background.dart';
+import '../../../core/widgets/orbyx_india_night_map.dart';
 
 class CityChatView extends StatefulWidget {
   const CityChatView({super.key, this.onCityChanged});
@@ -34,9 +36,27 @@ class _CityChatViewState extends State<CityChatView> {
   void _selectDestination(Map<String, dynamic> city) {
     setState(() {
       _destination = city;
-      _destinationRooms = _client.from('hotspots').select('name,is_city_chat')
+      _destinationRooms = _client.from('hotspots').select('id,name,is_city_chat')
         .eq('city_id', city['id']).order('is_city_chat', ascending: false).limit(3);
     });
+  }
+  Future<void> _openDestinationRoom(Map<String, dynamic> room) async {
+    final id = room['id']?.toString();
+    if (id == null) return;
+    if (room['is_city_chat'] == true && _destination != null) {
+      await _enter(_destination!);
+      return;
+    }
+    try {
+      await _client.rpc('join_hotspot_room', params: {'p_hotspot_id': id});
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+        HotspotPublicChatScreen(hotspotId: id, hotspotName: room['name'].toString())));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not join the selected room.')));
+    }
   }
   String? _error;
   Future<void> _joinQueue = Future.value();
@@ -187,16 +207,12 @@ class _CityChatViewState extends State<CityChatView> {
     final matches = _cities.where((city) =>
       '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
     return Scaffold(
-      backgroundColor: const Color(0xFF101525),
-      body: SafeArea(child: LayoutBuilder(builder: (context, box) {
+      backgroundColor: const Color(0xFF071129),
+      body: OrbyxCosmicBackground(child: SafeArea(child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 780;
-        final map = _CityOrbitMap(cities: _cities, selected: destination, onSelect: _selectDestination);
-        final details = Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFF202737), borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFF9D8553)),
-          ),
+        final map = OrbyxIndiaNightMap(cities: _cities, selected: destination, onSelect: _selectDestination);
+        final details = OrbyxGlassPanel(highlight: true,
+          padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(destination == null ? 'Choose a city' : '${destination['name']} · ${destination['state']}',
               style: const TextStyle(color: Color(0xFFFFD881), fontSize: 24, fontWeight: FontWeight.bold)),
@@ -210,10 +226,14 @@ class _CityChatViewState extends State<CityChatView> {
                 if (snapshot.hasError) return const Text('Rooms are temporarily unavailable.');
                 return Column(children: [
                   for (final room in snapshot.data ?? <Map<String, dynamic>>[])
-                    Card(child: ListTile(
+                    Card(color: const Color(0xFF253655), child: ListTile(
                       leading: const Icon(Icons.forum_outlined, color: Color(0xFF83E5F0)),
-                      title: Text(room['name'].toString()),
-                      subtitle: Text(room['is_city_chat'] == true ? 'City chat' : 'Community room'),
+                      title: Text(room['name'].toString(),
+                        style: const TextStyle(color: Color(0xFFF7FAFF), fontWeight: FontWeight.w700)),
+                      subtitle: Text(room['is_city_chat'] == true ? 'City chat' : 'Community room',
+                        style: const TextStyle(color: Color(0xFFB9C9E0))),
+                      trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFD679)),
+                      onTap: () => _openDestinationRoom(room),
                     )),
                 ]);
               },
@@ -236,8 +256,8 @@ class _CityChatViewState extends State<CityChatView> {
         return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180),
           child: ListView(padding: const EdgeInsets.all(16), children: [
             Row(children: [
-              const Text('Orbyx', style: TextStyle(color: Color(0xFFFFD881), fontSize: 30, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 16),
+              const OrbyxBrandLogo(width: 110),
+              const SizedBox(width: 12),
               Expanded(child: TextField(
                 onChanged: (value) => setState(() => _cityQuery = value),
                 textInputAction: TextInputAction.search,
@@ -257,21 +277,27 @@ class _CityChatViewState extends State<CityChatView> {
             ])),
             if (_loading) const LinearProgressIndicator(),
             const SizedBox(height: 8),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 6),
-              child: Text('INDIA AT NIGHT · Tap a glowing city to discover rooms',
-                style: TextStyle(color: Color(0xFFB9CBE3), letterSpacing: 1.1,
-                  fontSize: 12, fontWeight: FontWeight.w700))),
+            const Padding(padding: EdgeInsets.only(top: 12, bottom: 4),
+              child: Column(children: [
+                Text('INDIA AT NIGHT', textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFF4F6FD), fontSize: 28,
+                    fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                SizedBox(height: 3),
+                Text('Explore India’s cities, join live rooms',
+                  style: TextStyle(color: Color(0xFFB9CBE3), fontSize: 13)),
+              ])),
             if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(flex: 3, child: SizedBox(height: 680, child: map)),
               const SizedBox(width: 22),
               Expanded(flex: 2, child: details),
             ]) else ...[
-              SizedBox(height: 540, child: map),
+              SizedBox(height: 500, child: map),
+              const SizedBox(height: 16),
               details,
             ],
           ]),
         ));
-      })),
+      }))),
     );
   }
 }
