@@ -256,13 +256,17 @@ class _CityChatViewState extends State<CityChatView> {
                   }),
             ])),
             if (_loading) const LinearProgressIndicator(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text('INDIA AT NIGHT · Tap a glowing city to discover rooms',
+                style: TextStyle(color: Color(0xFFB9CBE3), letterSpacing: 1.1,
+                  fontSize: 12, fontWeight: FontWeight.w700))),
             if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Expanded(flex: 3, child: SizedBox(height: 600, child: map)),
+              Expanded(flex: 3, child: SizedBox(height: 680, child: map)),
               const SizedBox(width: 22),
               Expanded(flex: 2, child: details),
             ]) else ...[
-              SizedBox(height: math.max(330.0, math.min(box.maxWidth, 530.0)), child: map),
+              SizedBox(height: 540, child: map),
               details,
             ],
           ]),
@@ -471,34 +475,62 @@ class _CityOrbitMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    const ratio = 960 / 1118;
+    final mapWidth = math.min(box.maxWidth, box.maxHeight * ratio);
+    final mapHeight = mapWidth / ratio;
+    final leftInset = (box.maxWidth - mapWidth) / 2;
+    final topInset = (box.maxHeight - mapHeight) / 2;
     final pins = {
       for (final city in cities)
         if (points[city['name'].toString().toLowerCase()] case final point?) point: city,
     };
     final focus = points[selected?['name'].toString().toLowerCase()] ?? const Offset(.47,.62);
-    return Stack(clipBehavior: Clip.none, children: [
-      Positioned.fill(child: CustomPaint(painter: _OrbitMapPainter(focus, pins.keys.toList()))),
-      for (final entry in pins.entries)
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        const Positioned.fill(child: ColoredBox(color: Color(0xFF111B2F))),
+        Positioned.fill(child: CustomPaint(
+          painter: _OrbitMapPainter(focus, pins.keys.toList()))),
+        // Complete India silhouette (Wikimedia Commons, CC BY-SA 3.0).
         Positioned(
-          left: entry.key.dx * box.maxWidth - 21,
-          top: entry.key.dy * box.maxHeight - 21,
-          child: IconButton(
-            tooltip: entry.value['name'].toString(),
-            isSelected: entry.value == selected,
-            icon: const Icon(Icons.circle, size: 11, color: Color(0xFF83E5F0)),
-            selectedIcon: const Icon(Icons.adjust, size: 28, color: Color(0xFFFFD881)),
-            onPressed: () => onSelect(entry.value),
+          left: leftInset, top: topInset, width: mapWidth, height: mapHeight,
+          child: IgnorePointer(child: Image.network(
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/India_outline.svg/960px-India_outline.svg.png',
+            fit: BoxFit.fill, filterQuality: FilterQuality.high,
+            color: const Color(0xFF365778),
+            colorBlendMode: BlendMode.srcIn,
+            errorBuilder: (_, __, ___) => const Center(
+              child: Text('India map unavailable offline',
+                style: TextStyle(color: Color(0xFFB9CBE3)))),
+          )),
+        ),
+        // City labels are taken from the live Orbyx city table.
+        for (final entry in pins.entries)
+          Positioned(
+            left: leftInset + entry.key.dx * mapWidth - 21,
+            top: topInset + entry.key.dy * mapHeight - 21,
+            child: IconButton(
+              tooltip: entry.value['name'].toString(),
+              isSelected: entry.value == selected,
+              icon: const Icon(Icons.circle, size: 11, color: Color(0xFF83E5F0)),
+              selectedIcon: const Icon(Icons.adjust, size: 28, color: Color(0xFFFFD881)),
+              onPressed: () => onSelect(entry.value),
+            ),
           ),
-        ),
-      if (selected != null)
-        Positioned(
-          left: (focus.dx * box.maxWidth - 50).clamp(6, box.maxWidth - 120).toDouble(),
-          top: focus.dy * box.maxHeight + 23,
-          child: IgnorePointer(child: Text(selected!['name'].toString(),
-            style: const TextStyle(color: Color(0xFFFFD881), fontSize: 17,
-              fontWeight: FontWeight.bold, shadows: [Shadow(blurRadius: 12, color: Color(0xFFFFBD52))]))),
-        ),
-    ]);
+        if (selected != null)
+          Positioned(
+            left: (leftInset + focus.dx * mapWidth - 50).clamp(6.0, box.maxWidth - 120).toDouble(),
+            top: (topInset + focus.dy * mapHeight + 23).clamp(6.0, box.maxHeight - 35).toDouble(),
+            child: IgnorePointer(child: Text(selected!['name'].toString(),
+              style: const TextStyle(color: Color(0xFFFFD881), fontSize: 17,
+                fontWeight: FontWeight.bold,
+                shadows: [Shadow(blurRadius: 12, color: Color(0xFFFFBD52))]))),
+          ),
+        const Positioned(bottom: 8, right: 10, child: IgnorePointer(
+          child: Text('Outline: Wikimedia Commons · CC BY-SA 3.0',
+            style: TextStyle(fontSize: 9, color: Color(0xFF8396B4))))),
+      ]),
+    );
   });
 }
 
@@ -510,28 +542,11 @@ class _OrbitMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     Offset scale(Offset point) => Offset(point.dx * size.width, point.dy * size.height);
-    const outline = [
-      Offset(.30,.04), Offset(.40,.07), Offset(.43,.19), Offset(.52,.28), Offset(.61,.32),
-      Offset(.67,.39), Offset(.75,.37), Offset(.86,.33), Offset(.94,.38), Offset(.86,.45),
-      Offset(.78,.43), Offset(.72,.50), Offset(.65,.53), Offset(.54,.66), Offset(.49,.78),
-      Offset(.42,.91), Offset(.36,.96), Offset(.31,.88), Offset(.25,.77), Offset(.19,.65),
-      Offset(.15,.53), Offset(.07,.50), Offset(.10,.40), Offset(.19,.35), Offset(.24,.25),
-      Offset(.29,.18), Offset(.27,.10),
-    ];
-    final path = Path()..addPolygon(outline.map(scale).toList(), true);
-    canvas.drawPath(path, Paint()..shader = const LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF354763), Color(0xFF192335), Color(0xFF121A2D)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(path, Paint()..color = const Color(0xFF4A607B)
-      ..style = PaintingStyle.stroke..strokeWidth = 1.4);
     final random = math.Random(41);
     for (var i = 0; i < 220; i++) {
       final point = Offset(random.nextDouble() * size.width, random.nextDouble() * size.height);
-      final onLand = path.contains(point);
-      canvas.drawCircle(point, onLand ? 1.25 : .65, Paint()
-        ..color = onLand ? (i.isEven ? const Color(0xCCFFDC8C) : const Color(0xBB71D5EE))
-          : const Color(0x448EA2C1));
+      canvas.drawCircle(point, .5 + random.nextDouble()*.8, Paint()
+        ..color = i.isEven ? const Color(0x66FFDC8C) : const Color(0x4471D5EE));
     }
     final origin = scale(focus);
     for (final pin in pins.where((pin) => pin != focus)) {
