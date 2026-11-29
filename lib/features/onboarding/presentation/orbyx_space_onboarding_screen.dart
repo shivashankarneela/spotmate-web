@@ -210,11 +210,34 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
           stops: [0, .52, .78, 1],
         ).createShader(rect),
-        child: Image.asset('assets/branding/orbit/$name.webp',
+        child: name == 'parachute' ? _nasaScene('parachute') : Image.asset(
+          'assets/branding/orbit/$name.webp',
           fit: BoxFit.contain, filterQuality: FilterQuality.high),
       ),
     ),
   ));
+
+  // Genuine NASA photography, kept as a separate layer over the cosmic scene.
+  // Wikimedia hosts these NASA/public-domain images with stable file redirects.
+  // The original local illustrations remain as offline fallbacks.
+  Widget _nasaScene(String kind) {
+    final isRocket = kind == 'rocket';
+    final source = isRocket
+      ? 'https://commons.wikimedia.org/wiki/Special:Redirect/file/'
+        'Launch_of_Artemis_1_%28KSC-20221116-PH-KED01_0007%29.jpg?width=900'
+      : 'https://commons.wikimedia.org/wiki/Special:Redirect/file/'
+        'Orion_splashdown_image.jpg?width=900';
+    return Image.network(source, fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      loadingBuilder: (context, child, progress) =>
+        progress == null ? child : Image.asset(
+          'assets/branding/orbit/${isRocket ? 'capsule' : 'parachute'}.webp',
+          fit: BoxFit.contain, filterQuality: FilterQuality.high),
+      errorBuilder: (context, error, stack) => Image.asset(
+        'assets/branding/orbit/${isRocket ? 'capsule' : 'parachute'}.webp',
+        fit: BoxFit.contain, filterQuality: FilterQuality.high),
+    );
+  }
 
   int get _stepIndex => _step.index;
 
@@ -689,11 +712,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                     colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
                     stops: [0, .54, .79, 1],
                   ).createShader(bounds),
-                  child: Image.asset('assets/branding/orbit/capsule.webp',
-                  fit: BoxFit.contain, filterQuality: FilterQuality.high,
-                  errorBuilder: (_, __, ___) => const Center(
-                    child: Icon(Icons.rocket_launch_rounded,
-                      color: Color(0xFFFFC845), size: 90)))),
+                  child: _nasaScene('rocket')),
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
