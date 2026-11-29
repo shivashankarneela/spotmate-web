@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
+import 'package:spotmate/core/widgets/orbyx_cosmic_background.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
@@ -285,7 +286,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _obsidian,
-      body: ChatSpaceBackdrop(night: true, black: true, child: Stack(
+      body: OrbyxCosmicBackground(child: Stack(
         fit: StackFit.expand,
         children: [
           // Parallax Starfield / Cloud Warp
@@ -313,8 +314,8 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                           const Text(
                             'Orbyx',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
+                              color: const Color(0xFFF2F3FE),
+                              fontSize: 23,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.4,
                             ),
@@ -330,7 +331,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                 margin: const EdgeInsets.only(left: 5),
                                 decoration: BoxDecoration(
                                   color: active
-                                      ? _cyan
+                                      ? _gold
                                       : Colors.white.withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(99),
                                 ),
@@ -402,12 +403,12 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       key: const ValueKey('s1'),
       children: [
         const Text(
-          'Enter Planet',
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+          'Choose Your Planet',
+          style: TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
-          'Scroll Mercury to Pluto · Tap Earth to enter',
+          'Pick a planet to join its orbit and meet people from around it.',
           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
         ),
         const SizedBox(height: 16),
@@ -417,20 +418,20 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
             scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
             controller: _planetPageCtrl,
             itemCount: kSolarSystemPlanets.length,
-            onPageChanged: (idx) => setState(() => _activePlanetIdx = idx),
+            onPageChanged: (idx) => setState(() { _activePlanetIdx = idx; _rejectionToast = null; }),
             itemBuilder: (_, idx) {
               final p = kSolarSystemPlanets[idx];
               final isCurrent = idx == _activePlanetIdx;
               return GestureDetector(
                 onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
                 child: AnimatedScale(
-                  scale: isCurrent ? 1.0 : 0.82,
+                  scale: isCurrent ? 1.0 : 0.78,
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (p.isHabitable) SizedBox.square(dimension: 178, child: ShaderMask(
+                      if (p.isHabitable) SizedBox.square(dimension: 174, child: ShaderMask(
                         blendMode: BlendMode.dstIn,
                         shaderCallback: (bounds) => const RadialGradient(
                           colors: [Colors.white, Colors.white, Colors.transparent],
@@ -502,7 +503,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 13),
                       Text(
                         p.name,
                         style: const TextStyle(
@@ -528,9 +529,24 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           ),
         ),
 
-        const Text('Planet imagery: NASA spacecraft / observatory composite',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Color(0xFF9FAAC3), fontSize: 10)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: OrbyxGlassPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(children: [
+              const Icon(Icons.public_rounded, color: _gold, size: 28),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kSolarSystemPlanets[_activePlanetIdx].name,
+                    style: const TextStyle(color: Colors.white,
+                      fontSize: 17, fontWeight: FontWeight.w800)),
+                  Text(kSolarSystemPlanets[_activePlanetIdx].isHabitable
+                      ? 'A vibrant planet of diverse cultures, ideas, and people.'
+                      : kSolarSystemPlanets[_activePlanetIdx].subtitle,
+                    style: const TextStyle(color: Color(0xFFCAD4E9),fontSize: 12)),
+                ])),
+            ]),
+          )),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
             onPressed: _activePlanetIdx == 0 ? null : () => _moveToPlanet(_activePlanetIdx - 1)),
@@ -550,6 +566,19 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
             onPressed: _activePlanetIdx == kSolarSystemPlanets.length - 1
               ? null : () => _moveToPlanet(_activePlanetIdx + 1)),
         ]),
+        Text('Swipe to explore planets',
+          style: TextStyle(color: Colors.white.withValues(alpha: .75),
+            fontSize: 12)),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: _gold, foregroundColor: _obsidian,
+            minimumSize: const Size.fromHeight(48),
+            shape: const StadiumBorder()),
+          onPressed: () => _onPlanetTapped(kSolarSystemPlanets[_activePlanetIdx]),
+          label: Text('Continue with ${kSolarSystemPlanets[_activePlanetIdx].name}',
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+          icon: const Icon(Icons.arrow_forward_rounded))),
         // Planet Rejection Toast
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -635,12 +664,12 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         ),
         const SizedBox(height: 10),
         TweenAnimationBuilder<double>(duration: const Duration(seconds: 12), tween: Tween(begin: 120.0, end: 8.0), builder: (_, km, __) => Text(
-          'Altitude\n${km.round()} km',
+          'Altitude  ${km.round()} km',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
         ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
         Expanded(child: AnimatedOpacity(
           duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 450),
           opacity: _deploying ? 0 : 1,
@@ -685,13 +714,13 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           prefix: 'State: ',
           value: _state,
           items: states,
-          borderColor: Colors.white54,
+          borderColor: _gold,
           onChanged: (v) => setState(() => _state = v!),
         ),
         const SizedBox(height: 20),
         DecoratedBox(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [_cyan, _gold]),
+            gradient: const LinearGradient(colors: [Color(0xFFFFE18C), Color(0xFFF8B836)]),
             borderRadius: BorderRadius.circular(999),
           ),
           child: ElevatedButton(
@@ -721,7 +750,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 12),
         _art('parachute'),
         const SizedBox(height: 22),
         Wrap(
@@ -750,9 +779,9 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
+            gradient: const LinearGradient(colors: [Color(0xDA203555), Color(0xED0D1931)]),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            border: Border.all(color: _gold.withValues(alpha: .65)),
           ),
           child: Row(
             children: [
