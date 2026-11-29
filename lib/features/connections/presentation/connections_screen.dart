@@ -257,7 +257,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
                           final sender = req['user_profiles'] as Map<String, dynamic>? ?? {};
                           final senderId = sender['id'] as String? ?? req['sender_id'];
                           final hotspot = req['hotspots'] as Map<String, dynamic>?;
-                          final name = sender['name'] ?? 'Spotmate Member';
+                          final name = sender['name'] ?? 'Orbyx Member';
                           final photo = sender['profile_photo'] as String?;
 
                           return Card(

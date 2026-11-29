@@ -138,7 +138,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         'date_of_birth': DateFormat('yyyy-MM-dd').format(_dateOfBirth!),
         'bio': _bioController.text.trim(),
         'city_id': _selectedCityId,
-        'name': user.userMetadata?['name'] ?? user.email?.split('@').first ?? 'Spotmate User',
+        'name': user.userMetadata?['name'] ?? user.email?.split('@').first ?? 'Orbyx User',
         if (photoUrl != null) 'profile_photo': photoUrl,
         'is_active': true,
         'updated_at': DateTime.now().toIso8601String(),

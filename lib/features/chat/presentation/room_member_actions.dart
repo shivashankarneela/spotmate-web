@@ -71,7 +71,7 @@ Future<void> showSpotmateMemberActions({
               if(!context.mounted)return;
               await showModalBottomSheet<void>(context:context,showDragHandle:true,
                 builder:(giftSheet)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
-                  const Text('Virtual gifts · Spotmate Credits',
+                  const Text('Virtual gifts · Orbyx Credits',
                     style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),
                   const Text('Gifts have no cash value.'),
                   ...gifts.map((gift)=>ListTile(

@@ -6,7 +6,7 @@ import 'match_shell_screen.dart';
 
 /// Screen 1 of the Carrom flow:
 /// Free (0 SC) | Bet SC toggle, 1v1 | 2v2 mode pills, stake chips,
-/// empty circular profile slots, FIND MATCH & Challenge by Spotmate ID.
+/// empty circular profile slots, FIND MATCH & Challenge by Orbyx ID.
 class CarromLobbyScreen extends StatefulWidget {
   const CarromLobbyScreen({
     super.key,
@@ -121,7 +121,7 @@ class _CarromLobbyScreenState extends State<CarromLobbyScreen> {
             TextField(
               controller: controller,
               decoration: InputDecoration(
-                labelText: 'Spotmate ID',
+                labelText: 'Orbyx ID',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -135,7 +135,7 @@ class _CarromLobbyScreenState extends State<CarromLobbyScreen> {
                 if (person == null || !ctx.mounted) return;
                 if (person.spotmateId.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('This connection has no SpotMate ID yet.')));
+                    const SnackBar(content: Text('This connection has no Orbyx ID yet.')));
                   return;
                 }
                 controller.text = person.spotmateId;

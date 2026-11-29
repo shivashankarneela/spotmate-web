@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/chat_game_models.dart';
 import '../plugins/chat_game_plugin.dart';
 
-/// Compact in-chat bot card designed for Spotmate's Warm Paper (#FAF8F3) public chat rooms.
+/// Compact in-chat bot card designed for Orbyx's Warm Paper (#FAF8F3) public chat rooms.
 class ChatGameBotCard extends StatefulWidget {
   const ChatGameBotCard({
     super.key,

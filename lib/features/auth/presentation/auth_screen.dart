@@ -155,7 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Approved HaloBerry identity: airy ivory, mint, forest ink and restrained berry.
+    // Approved Orbyx identity: airy ivory, mint, forest ink and restrained berry.
     const ink = Color(0xFF392733);
     const mint = Color(0xFFD9EFE7);
     const muted = Color(0xFF746B74);
@@ -265,7 +265,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Official HaloBerry artwork, cropped from the uploaded logo.
+                      // Orbyx brand mark.
                       Container(
                         width: 118,
                         height: 118,
@@ -278,14 +278,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           ],
                         ),
                         child: Image.asset(
-                          'assets/branding/haloberry_icon.png',
+                          'assets/branding/orbyx_icon.png',
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
-                          semanticLabel: 'HaloBerry official logo',
+                          semanticLabel: 'Orbyx logo',
                         ),
                       ),
                       const SizedBox(height: 13),
-                      Text('HaloBerry',
+                      Text('Orbyx',
                         style: TextStyle(fontSize: 36, letterSpacing: -1.3,
                           color: ink, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 6),
@@ -315,7 +315,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             const SizedBox(height: 6),
                             Text(_isSignUp
                               ? 'Make real connections at the places you love.'
-                              : 'Sign in to your HaloBerry account',
+                              : 'Sign in to your Orbyx account',
                               style: TextStyle(color: muted, fontSize: 13)),
                             const SizedBox(height: 26),
                             if (_isSignUp) ...[
@@ -512,7 +512,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     const Text('Create a new password', textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF392733))),
                     const SizedBox(height: 8),
-                    const Text('Choose a strong password for your HaloBerry account.',
+                    const Text('Choose a strong password for your Orbyx account.',
                       textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF746B74))),
                     const SizedBox(height: 24),
                     TextField(

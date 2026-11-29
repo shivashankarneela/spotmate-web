@@ -347,7 +347,7 @@ class _MatchShellScreenState extends State<MatchShellScreen> {
                         _match.status == 'draw'
                             ? '${_match.stakeSc} SC refunded to both wallets.'
                             : (iWon
-                                ? '+${_match.potSc} SC credited to your Spotmate Wallet!'
+                                ? '+${_match.potSc} SC credited to your Orbyx Wallet!'
                                 : '${_match.stakeSc} SC stake awarded to winner.'),
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Spotmate's conversation mark: two overlapping speech bubbles and a spark.
+/// Orbyx's conversation mark: two overlapping speech bubbles and a spark.
 /// Kept as a widget so the mark scales crisply on web, Android and iOS.
 class HeartPinLogo extends StatelessWidget {
   final double size;

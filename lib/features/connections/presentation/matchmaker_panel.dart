@@ -211,7 +211,7 @@ class _MatchmakerPanelState extends State<MatchmakerPanel> {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(raw['name']?.toString() ?? 'SpotMate member',
+                                    Text(raw['name']?.toString() ?? 'Orbyx member',
                                       style: theme.textTheme.headlineSmall?.copyWith(
                                         color: Colors.white, fontWeight: FontWeight.bold)),
                                     Text([raw['city_name'], raw['state_name']].whereType<String>().join(', '),

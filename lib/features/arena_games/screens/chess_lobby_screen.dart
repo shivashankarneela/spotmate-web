@@ -117,7 +117,7 @@ class _ChessLobbyScreenState extends State<ChessLobbyScreen> {
             TextField(
               controller: controller,
               decoration: InputDecoration(
-                labelText: 'Spotmate ID',
+                labelText: 'Orbyx ID',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -131,7 +131,7 @@ class _ChessLobbyScreenState extends State<ChessLobbyScreen> {
                 if (person == null || !ctx.mounted) return;
                 if (person.spotmateId.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('This connection has no SpotMate ID yet.')));
+                    const SnackBar(content: Text('This connection has no Orbyx ID yet.')));
                   return;
                 }
                 controller.text = person.spotmateId;

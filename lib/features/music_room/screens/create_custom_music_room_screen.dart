@@ -3,7 +3,7 @@ import '../services/music_room_service.dart';
 import 'music_room_live_screen.dart';
 
 /// Screen 2 of the Music Room flow:
-/// Create Custom Room — 30 mins (5 SC) or 1 hr (10 SC), optional initial Spotmate ID / User ID
+/// Create Custom Room — 30 mins (5 SC) or 1 hr (10 SC), optional initial Orbyx ID / User ID
 /// invites, 5 empty circular dashed profile slots, and atomic SC debit on creation.
 class CreateCustomMusicRoomScreen extends StatefulWidget {
   const CreateCustomMusicRoomScreen({

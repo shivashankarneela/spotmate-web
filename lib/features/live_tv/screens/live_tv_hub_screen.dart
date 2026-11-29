@@ -3,7 +3,7 @@ import '../models/live_tv_models.dart';
 import '../services/live_tv_service.dart';
 import 'live_tv_player_screen.dart';
 
-/// Opened when tapping "Live" in Spotmate Web's Explore Long-Press Hub.
+/// Opened when tapping "Live" in Orbyx Web's Explore Long-Press Hub.
 class LiveTvHubScreen extends StatefulWidget {
   const LiveTvHubScreen({
     super.key,
@@ -72,7 +72,7 @@ class _LiveTvHubScreenState extends State<LiveTvHubScreen> {
         backgroundColor: const Color(0xFFFAF8F3),
         foregroundColor: const Color(0xFF0F172A),
         elevation: 0,
-        title: const Text('Spotmate Live TV', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('Orbyx Live TV', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: Column(
         children: [

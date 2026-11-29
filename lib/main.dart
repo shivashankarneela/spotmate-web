@@ -48,7 +48,7 @@ class SpotmateApp extends StatelessWidget {
                 ),
               ))
           : null,
-      title: 'HaloBerry',
+      title: 'Orbyx',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -87,7 +87,7 @@ class SpotmateApp extends StatelessWidget {
           dividerColor: Color(0xFFF1DCE4),
         ),
 
-        // HaloBerry Raspberry Blush design system: muted berry, soft rose, mint accents.
+        // Orbyx Raspberry Blush design system: muted berry, soft rose, mint accents.
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: const Color(0xFFA8325C),

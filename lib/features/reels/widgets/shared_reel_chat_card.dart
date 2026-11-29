@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/reel_models.dart';
 
-/// Render this card inside Spotmate's 1-on-1 private chat whenever a message contains a `SharedReelPayload`.
+/// Render this card inside Orbyx's 1-on-1 private chat whenever a message contains a `SharedReelPayload`.
 /// Tapping the card calls `onOpenReel(payload.reelId)` to navigate directly to `ReelsFeedScreen(initialReelId: ...)`.
 class SharedReelChatCard extends StatelessWidget {
   const SharedReelChatCard({

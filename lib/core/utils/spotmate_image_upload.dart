@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// Upload only MIME types accepted by SpotMate Storage. GIF, BMP and other
+/// Upload only MIME types accepted by Orbyx Storage. GIF, BMP and other
 /// images that Flutter's platform codec can read are converted to still PNG.
 /// HEIC/AVIF depend on browser/OS decoding support.
 class SpotmatePreparedImage {

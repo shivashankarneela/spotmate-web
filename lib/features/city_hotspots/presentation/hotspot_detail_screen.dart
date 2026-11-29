@@ -201,7 +201,7 @@ class _HotspotDetailScreenState extends State<HotspotDetailScreen> {
       } catch (_) {}
     }
     if (!mounted) return;
-    final name = profile['name'] ?? 'Spotmate Member';
+    final name = profile['name'] ?? 'Orbyx Member';
     final age = _calculateAge(profile['date_of_birth']);
     final photo = profile['profile_photo'] as String?;
     final bio = profile['bio'] ?? 'No bio provided.';
@@ -405,7 +405,7 @@ class _HotspotDetailScreenState extends State<HotspotDetailScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // A shared conversation for everyone signed in to Spotmate.
+                        // A shared conversation for everyone signed in to Orbyx.
                         Container(
                           padding: const EdgeInsets.all(17),
                           decoration: BoxDecoration(
@@ -424,7 +424,7 @@ class _HotspotDetailScreenState extends State<HotspotDetailScreen> {
                               ]),
                               const SizedBox(height: 9),
                               const Text(
-                                'Say hello to people interested in this place. Public messages are visible to other Spotmate members. Request a connection for private chat.',
+                                'Say hello to people interested in this place. Public messages are visible to other Orbyx members. Request a connection for private chat.',
                                 style: TextStyle(color: Color(0xFFE2E9F2),
                                   fontSize: 13, height: 1.45),
                               ),
@@ -543,7 +543,7 @@ class _HotspotDetailScreenState extends State<HotspotDetailScreen> {
                               final targetId = profile['id'] as String? ?? '';
                               final isMe = targetId == currentUserId;
                               final photoUrl = profile['profile_photo'] as String?;
-                              final name = profile['name'] ?? 'Spotmate Member';
+                              final name = profile['name'] ?? 'Orbyx Member';
                               final age = _calculateAge(profile['date_of_birth']);
                               final bio = profile['bio'] ?? '';
 

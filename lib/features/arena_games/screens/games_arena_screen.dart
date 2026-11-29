@@ -10,7 +10,7 @@ import 'ludo_lobby_screen.dart';
 import 'chess_lobby_screen.dart';
 
 /// Main "Games Arena" screen opened when the user taps "Games" in the long-press Explore hub.
-/// Supports Free (0 SC) & SC Wager modes, Random Matchmaking, and Direct Spotmate ID Challenges.
+/// Supports Free (0 SC) & SC Wager modes, Random Matchmaking, and Direct Orbyx ID Challenges.
 class GamesArenaScreen extends StatefulWidget {
   const GamesArenaScreen({
     super.key,
@@ -165,7 +165,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                   TextField(
                     controller: idController,
                     decoration: InputDecoration(
-                      labelText: 'HaloBerry ID',
+                      labelText: 'Orbyx ID',
                       hintText: 'e.g. spot_rohan99',
                       filled: true,
                       fillColor: Colors.white,
@@ -180,7 +180,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                       if (person == null || !ctx.mounted) return;
                       if (person.spotmateId.isEmpty) {
                         ScaffoldMessenger.of(ctx).showSnackBar(
-                          const SnackBar(content: Text('This connection has no HaloBerry ID yet.')));
+                          const SnackBar(content: Text('This connection has no Orbyx ID yet.')));
                         return;
                       }
                       idController.text = person.spotmateId;

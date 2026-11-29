@@ -47,7 +47,7 @@ class SpotmateReel {
     return SpotmateReel(
       id: (json['id'] ?? '').toString(),
       youtubeVideoId: vid,
-      title: (json['title'] ?? 'Spotmate Reel').toString(),
+      title: (json['title'] ?? 'Orbyx Reel').toString(),
       creatorHandle: (json['creator_handle'] ?? '@spotmate').toString(),
       cityTag: (json['city_tag'] ?? 'Hyderabad').toString(),
       thumbnailUrl: (json['thumbnail_url'] ?? 'https://i.ytimg.com/vi/$vid/hqdefault.jpg').toString(),
@@ -117,7 +117,7 @@ class SharedReelPayload {
     return SharedReelPayload(
       reelId: reelId,
       youtubeVideoId: vid,
-      title: (json['title'] ?? 'Spotmate Reel').toString(),
+      title: (json['title'] ?? 'Orbyx Reel').toString(),
       creatorHandle: (json['creator_handle'] ?? '@spotmate').toString(),
       cityTag: (json['city_tag'] ?? 'Hyderabad').toString(),
       thumbnailUrl: (json['thumbnail_url'] ?? 'https://i.ytimg.com/vi/$vid/hqdefault.jpg').toString(),

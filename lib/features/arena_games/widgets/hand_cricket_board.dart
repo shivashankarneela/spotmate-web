@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/arena_models.dart';
 
-/// Full playable 1v1 Hand Cricket (Super Over) board styled for Spotmate's Warm Paper theme.
+/// Full playable 1v1 Hand Cricket (Super Over) board styled for Orbyx's Warm Paper theme.
 /// Uses classic Indian Hand Cricket gestures (1-5 fingers, 👍 thumbs-up for 6).
 class HandCricketBoard extends StatelessWidget {
   const HandCricketBoard({

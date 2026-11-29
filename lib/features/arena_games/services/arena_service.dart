@@ -164,7 +164,7 @@ class ArenaService {
     return channel;
   }
 
-  /// Global listener for incoming Spotmate ID challenges (used by ChallengeToastOverlay).
+  /// Global listener for incoming Orbyx ID challenges (used by ChallengeToastOverlay).
   RealtimeChannel subscribeToIncomingChallenges({
     required String userId,
     required void Function(ArenaChallenge challenge) onChallengeReceived,

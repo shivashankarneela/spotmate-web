@@ -6,7 +6,7 @@ Widget buildSpaceShooter() => HtmlElementView.fromTagName(
   onElementCreated: (element) {
     final frame = element as web.HTMLIFrameElement;
     frame
-      ..title = 'HaloBerry Space Shooter'
+      ..title = 'Orbyx Space Shooter'
       ..src = 'games/space_shooter/index.html';
     frame.style
       ..width = '100%'

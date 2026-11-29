@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-/// The 20 user-supplied HaloBerry characters. Every pose is an independent,
+/// The 20 user-supplied Orbyx characters. Every pose is an independent,
 /// transparent WebP, never a segment of the old character sprite sheet.
 class HaloCharacter {
   const HaloCharacter(this.name, this.assetPrefix, this.poses);

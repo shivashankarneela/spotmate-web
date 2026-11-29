@@ -4,7 +4,7 @@ import '../models/arena_models.dart';
 import '../screens/match_shell_screen.dart';
 import '../services/arena_service.dart';
 
-/// Wrap your root app scaffold with this widget so incoming Spotmate ID game challenges
+/// Wrap your root app scaffold with this widget so incoming Orbyx ID game challenges
 /// pop in smoothly at the top of any screen with Accept / Decline actions.
 class ChallengeToastOverlay extends StatefulWidget {
   const ChallengeToastOverlay({

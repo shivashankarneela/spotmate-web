@@ -7,7 +7,7 @@ import 'match_shell_screen.dart';
 
 /// Screen 1 of the Ludo flow:
 /// Register & Join a 2P / 3P / 4P Ludo table in Free (0 SC) or Bet SC mode,
-/// with empty circular profile photo slots and Challenge by Spotmate ID.
+/// with empty circular profile photo slots and Challenge by Orbyx ID.
 class LudoLobbyScreen extends StatefulWidget {
   const LudoLobbyScreen({
     super.key,
@@ -128,7 +128,7 @@ class _LudoLobbyScreenState extends State<LudoLobbyScreen> {
             TextField(
               controller: controller,
               decoration: InputDecoration(
-                labelText: 'Spotmate ID',
+                labelText: 'Orbyx ID',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -142,7 +142,7 @@ class _LudoLobbyScreenState extends State<LudoLobbyScreen> {
                 if (person == null || !ctx.mounted) return;
                 if (person.spotmateId.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('This connection has no SpotMate ID yet.')));
+                    const SnackBar(content: Text('This connection has no Orbyx ID yet.')));
                   return;
                 }
                 controller.text = person.spotmateId;

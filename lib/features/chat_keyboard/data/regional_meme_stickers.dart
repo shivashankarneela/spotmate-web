@@ -1,6 +1,6 @@
 import '../models/chat_keyboard_models.dart';
 
-/// 60 Store-Safe Comic-Pop Regional Meme Dialogue Stickers for Spotmate Public & Private Chats:
+/// 60 Store-Safe Comic-Pop Regional Meme Dialogue Stickers for Orbyx Public & Private Chats:
 /// - 20 Telugu (Tollywood) Memes
 /// - 20 Bollywood (Hindi) Memes
 /// - 20 Kollywood (Tamil) Memes

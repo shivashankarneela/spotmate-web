@@ -276,7 +276,7 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
                     label: const Text('View photos'),
                   ),
                   if (spotmateId != null) Text(
-                    'SpotMate ID: $spotmateId',
+                    'Orbyx ID: $spotmateId',
                     style: const TextStyle(color: Color(0xFFA8325C), fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   const SizedBox(height: 12),

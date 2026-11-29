@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/chat_game_models.dart';
 
-/// Unified plugin contract so every chat game plugs into Spotmate public chat rooms
+/// Unified plugin contract so every chat game plugs into Orbyx public chat rooms
 /// with consistent formatting, input filtering, and badge styling.
 abstract class ChatGamePlugin {
   ChatGameType get type;

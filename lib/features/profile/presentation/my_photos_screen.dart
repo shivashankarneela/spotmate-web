@@ -92,7 +92,7 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
         title: const Text('Who can view your photos?'),
         children: [
           for (final option in const {
-            'everyone': 'Everyone on SpotMate',
+            'everyone': 'Everyone on Orbyx',
             'connections': 'Connections',
             'custom': 'Custom · Choose connections',
           }.entries)
@@ -186,7 +186,7 @@ class _MyPhotosScreenState extends State<MyPhotosScreen> {
                 leading: const Icon(Icons.visibility_outlined),
                 title: const Text('Who can view my photos'),
                 subtitle: Text(switch (gallery.audience) {
-                  'everyone' => 'Everyone on SpotMate',
+                  'everyone' => 'Everyone on Orbyx',
                   'custom' => 'Custom · ${gallery.allowed.length} selected',
                   _ => 'Connections',
                 }),

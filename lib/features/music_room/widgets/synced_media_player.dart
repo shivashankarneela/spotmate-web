@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/music_room_models.dart';
 
-/// Visible 16:9 Video + Audio Player Card for Spotmate Music Room.
+/// Visible 16:9 Video + Audio Player Card for Orbyx Music Room.
 /// - Compliant with YouTube's visible-viewport requirement (>= 200x200 px, 16:9).
 /// - Displays a one-tap "Tap to Tune In" overlay to unlock browser autoplay cleanly.
 /// - Supports Compact vs Expanded video height toggle, plus Audio Equalizer view for HLS streams.

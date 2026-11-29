@@ -9,7 +9,7 @@ typedef OnSendReelToPrivateChat = Future<void> Function(
 
 typedef OnOpenPrivateChat = void Function(ConnectedSpotmateUser recipient);
 
-/// Warm Paper bottom sheet for sharing a Reel to connected Spotmate users.
+/// Warm Paper bottom sheet for sharing a Reel to connected Orbyx users.
 class ShareReelSheet extends StatefulWidget {
   const ShareReelSheet({
     super.key,
@@ -129,7 +129,7 @@ class _ShareReelSheetState extends State<ShareReelSheet> {
               ),
             ),
             const Text(
-              'Share to Spotmate Chat',
+              'Share to Orbyx Chat',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -163,7 +163,7 @@ class _ShareReelSheetState extends State<ShareReelSheet> {
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                          'No connected Spotmate users found.',
+                          'No connected Orbyx users found.',
                           style: TextStyle(color: Color(0xFF64748B)),
                         ),
                       ),

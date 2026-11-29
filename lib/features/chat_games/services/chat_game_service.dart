@@ -2,7 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/chat_game_models.dart';
 import '../plugins/chat_game_plugin.dart';
 
-/// Client service bridging Spotmate chat rooms with the `chat-game-engine` Edge Function
+/// Client service bridging Orbyx chat rooms with the `chat-game-engine` Edge Function
 /// and Supabase Realtime updates.
 class ChatGameService {
   ChatGameService({SupabaseClient? client})

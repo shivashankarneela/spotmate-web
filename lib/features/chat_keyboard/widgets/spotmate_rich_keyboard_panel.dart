@@ -3,7 +3,7 @@ import '../data/regional_meme_stickers.dart';
 import '../models/chat_keyboard_models.dart';
 import '../services/gif_search_service.dart';
 
-/// Spotmate Rich Chat Keyboard for Public City Chats & 1-on-1 Private Chats:
+/// Orbyx Rich Chat Keyboard for Public City Chats & 1-on-1 Private Chats:
 /// - Emoji Tab
 /// - Live Animated GIFs Tab (with Brahmanandam, Hera Pheri, Vadivelu, Telugu, Hindi, Tamil quick pills)
 /// - Memes Tab (20 Telugu + 20 Bollywood/Hindi + 20 Kollywood/Tamil = 60 comic-pop stickers)

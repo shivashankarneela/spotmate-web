@@ -210,7 +210,7 @@ class _IncomingCallListenerState extends State<IncomingCallListener>
           child: FutureBuilder<Map<String, dynamic>?>(
             key: ValueKey(id), future: _profile,
             builder: (context, snapshot) {
-              final name = snapshot.data?['name'] as String? ?? 'SpotMate caller';
+              final name = snapshot.data?['name'] as String? ?? 'Orbyx caller';
               final photo = snapshot.data?['profile_photo'] as String?;
               return Material(color: Colors.white, elevation: 12,
                 borderRadius: BorderRadius.circular(18),

@@ -7,7 +7,7 @@ import 'match_shell_screen.dart';
 
 /// Screen 1 of the Snakes & Ladders flow:
 /// Register & Join a 2P / 3P / 4P table in Free (0 SC) or Bet SC mode,
-/// with empty circular profile photo slots and Challenge by Spotmate ID.
+/// with empty circular profile photo slots and Challenge by Orbyx ID.
 class SnakesLobbyScreen extends StatefulWidget {
   const SnakesLobbyScreen({
     super.key,
@@ -123,12 +123,12 @@ class _SnakesLobbyScreenState extends State<SnakesLobbyScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFFFAF8F3),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Challenge by Spotmate ID', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text('Challenge by Orbyx ID', style: TextStyle(fontWeight: FontWeight.w800)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: controller,
               decoration: InputDecoration(
-                labelText: 'Spotmate ID',
+                labelText: 'Orbyx ID',
                 filled: true,
                 fillColor: Colors.white,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -142,7 +142,7 @@ class _SnakesLobbyScreenState extends State<SnakesLobbyScreen> {
                 if (person == null || !ctx.mounted) return;
                 if (person.spotmateId.isEmpty) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(content: Text('This connection has no SpotMate ID yet.')));
+                    const SnackBar(content: Text('This connection has no Orbyx ID yet.')));
                   return;
                 }
                 controller.text = person.spotmateId;
