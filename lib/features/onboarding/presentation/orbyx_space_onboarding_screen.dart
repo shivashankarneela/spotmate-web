@@ -144,11 +144,13 @@ class OrbyxSpaceDescentV2 extends StatefulWidget {
     super.key,
     required this.onAuthorizedLanding,
     this.jetSound,
+    this.onSoundChanged,
   });
 
   final void Function(String stateName, String cityName, String username)
       onAuthorizedLanding;
   final JetSoundHook? jetSound;
+  final ValueChanged<bool>? onSoundChanged;
 
   @override
   State<OrbyxSpaceDescentV2> createState() => _OrbyxSpaceDescentV2State();
@@ -334,7 +336,6 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                               );
                             }),
                           ),
-                          if (_step == _Step.deployCapsule) ...[
                             const SizedBox(width: 8),
                             IconButton(
                               visualDensity: VisualDensity.compact,
@@ -350,14 +351,16 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                   _soundMuted = !_soundMuted;
                                   _sound.isMuted = _soundMuted;
                                 });
-                                if (_soundMuted) {
-                                  _sound.stopJetLoop();
-                                } else {
-                                  _sound.startJetLoop();
+                                widget.onSoundChanged?.call(_soundMuted);
+                                if (_step == _Step.deployCapsule) {
+                                  if (_soundMuted) {
+                                    unawaited(_sound.stopJetLoop());
+                                  } else {
+                                    unawaited(_sound.startJetLoop());
+                                  }
                                 }
                               },
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 14),
