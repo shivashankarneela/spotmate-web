@@ -324,16 +324,15 @@ class _AuthScreenState extends State<AuthScreen> {
           final region = city == null ? null : [city, if (_orbitState case final state?) state].join(', ');
           final pods = _activePods;
           final brand = Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(width: desktop ? 540 : 360, child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, .72, .95],
-              ).createShader(rect),
-              child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
-                semanticLabel: 'Orbyx with a luminous orbit and pink and blue planets',
-                fit: BoxFit.contain, filterQuality: FilterQuality.high),
+            // The existing Orbyx logo contains an outdated embedded tagline.
+            // Crop that line cleanly and render the supplied tagline in Flutter.
+            SizedBox(width: desktop ? 540 : 360, child: ClipRect(
+              child: Align(alignment: Alignment.topCenter, heightFactor: .76,
+                child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
+                  width: desktop ? 540 : 360,
+                  semanticLabel: 'Orbyx glowing orbit with pink and blue planets',
+                  fit: BoxFit.contain, filterQuality: FilterQuality.high),
+              ),
             )),
             const Text('Meet people who match your energy.',
               textAlign: TextAlign.center,
