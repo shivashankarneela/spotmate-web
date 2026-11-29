@@ -21,7 +21,23 @@ class OrbyxCosmicBackground extends StatelessWidget {
     children: [
       const ColoredBox(color: Color(0xFF050B1D)),
       Positioned.fill(child: RepaintBoundary(child: CustomPaint(
-        painter: _OrbyxCosmicPainter(horizon: earthHorizon, density: density)))),
+        painter: _OrbyxCosmicPainter(horizon: false, density: density)))),
+      if (earthHorizon)
+        Positioned(
+          bottom: 0, left: 0, right: 0,
+          height: MediaQuery.sizeOf(context).height * .21,
+          child: IgnorePointer(child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              stops: [0, .21, 1],
+              colors: [Colors.transparent, Colors.white, Colors.white],
+            ).createShader(bounds),
+            child: Image.asset('assets/branding/orbit/orbyx_night_horizon.webp',
+              fit: BoxFit.cover, alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.high),
+          )),
+        ),
       child,
     ],
   );
@@ -36,8 +52,7 @@ class OrbyxBrandLogo extends StatelessWidget {
     width: width,
     child: ClipRect(child: Align(
       alignment: Alignment.topCenter,
-      heightFactor: .76,
-      child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
+      child: Image.asset('assets/branding/orbit/orbyx_logo_blended.webp',
         width: width, fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
         semanticLabel: 'Orbyx, the glowing orbital planet logo'),
