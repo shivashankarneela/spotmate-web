@@ -194,15 +194,22 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     super.dispose();
   }
 
-  Widget _art(String name) => Expanded(child: TweenAnimationBuilder<double>(
-    duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 2600),
-    tween: Tween(begin: .92, end: 1.0), curve: Curves.easeOutCubic,
-    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-    child: ShaderMask(blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) => const LinearGradient(begin: Alignment.topCenter,
-        end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
-        stops: [0,.12,.86,1]).createShader(rect),
-      child: Image.asset('assets/branding/orbit/$name.webp', fit: BoxFit.contain)),
+  Widget _art(String name) => Expanded(child: RepaintBoundary(
+    child: TweenAnimationBuilder<double>(
+      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 1900),
+      tween: Tween(begin: .96, end: 1.0), curve: Curves.easeOutCubic,
+      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const RadialGradient(
+          radius: .78,
+          colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
+          stops: [0, .52, .78, 1],
+        ).createShader(rect),
+        child: Image.asset('assets/branding/orbit/$name.webp',
+          fit: BoxFit.contain, filterQuality: FilterQuality.high),
+      ),
+    ),
   ));
 
   int get _stepIndex => _step.index;
@@ -632,11 +639,18 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                 tween: Tween(begin: 1.0, end: 1.035),
                 curve: Curves.easeInOut,
                 builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-                child: Image.asset('assets/branding/orbit/capsule.webp',
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const RadialGradient(
+                    radius: .8,
+                    colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
+                    stops: [0, .54, .79, 1],
+                  ).createShader(bounds),
+                  child: Image.asset('assets/branding/orbit/capsule.webp',
                   fit: BoxFit.contain, filterQuality: FilterQuality.high,
                   errorBuilder: (_, __, ___) => const Center(
                     child: Icon(Icons.rocket_launch_rounded,
-                      color: Color(0xFFFFC845), size: 90))),
+                      color: Color(0xFFFFC845), size: 90)))),
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
