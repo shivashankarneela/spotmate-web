@@ -157,7 +157,7 @@ class OrbyxSpaceDescentV2 extends StatefulWidget {
 
 class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     with TickerProviderStateMixin {
-  static const _obsidian = Color(0xFF0A0910);
+  static const _obsidian = Colors.black;
   static const _gold = Color(0xFFFFC845);
   static const _cyan = Color(0xFF28D7FF);
   static const _magenta = Color(0xFFE83E8C);
@@ -183,6 +183,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   void initState() {
     super.initState();
     _sound = widget.jetSound ?? JetSoundHook();
+    _soundMuted = _sound.isMuted;
     _planetPageCtrl = PageController(initialPage: 2, viewportFraction: 0.64);
     _starCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 20))
       ..repeat();
@@ -212,7 +213,12 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
   void _moveToPlanet(int index) {
     if (!_planetPageCtrl.hasClients || index < 0 || index >= kSolarSystemPlanets.length) return;
-    _planetPageCtrl.animateToPage(index, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _planetPageCtrl.jumpToPage(index);
+    } else {
+      _planetPageCtrl.animateToPage(index, duration: const Duration(milliseconds: 440),
+        curve: Curves.easeOutCubic);
+    }
   }
 
   void _onPlanetTapped(PlanetSpec p) {
@@ -232,7 +238,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       if (!_jet.value.isInitialized) await _jet.initialize();
       if (!mounted || _step != _Step.deployCapsule) return;
       await _jet.setVolume(_sound.isMuted ? 0 : .7);
-      await _jet.setLooping(true);
+      await _jet.setLooping(false);
       if (!mounted || _step != _Step.deployCapsule) return;
       setState(() => _jetReady = true);
       await _jet.play();
@@ -243,12 +249,19 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
   Future<void> _deployCapsule() async {
     if (_deploying) return;
-    final animate = !MediaQuery.disableAnimationsOf(context);
+    final animated = !MediaQuery.disableAnimationsOf(context);
     setState(() => _deploying = true);
+    if (_jetReady) {
+      try { await _jet.setVolume(0); } catch (_) {}
+    }
+    if (animated) await Future<void>.delayed(const Duration(milliseconds: 360));
+    if (!mounted) return;
     _sound.deploy();
     setState(() => _step = _Step.deployParachute);
-    if (animate) await Future<void>.delayed(const Duration(milliseconds: 660));
-    if (mounted && _jet.value.isInitialized) await _jet.pause();
+    if (animated) await Future<void>.delayed(const Duration(milliseconds: 650));
+    if (_jetReady && mounted) {
+      try { await _jet.pause(); } catch (_) {}
+    }
   }
 
   Future<void> _onCityTapped(String city) async {
@@ -281,7 +294,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _obsidian,
-      body: ChatSpaceBackdrop(night: true, child: Stack(
+      body: ChatSpaceBackdrop(night: true, black: true, child: Stack(
         fit: StackFit.expand,
         children: [
           // Parallax Starfield / Cloud Warp
@@ -367,7 +380,16 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
                       Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
                         child: SizedBox(height: math.max(box.maxHeight, 560.0), child: AnimatedSwitcher(
-                          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 650),
+                          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 620),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) => FadeTransition(
+                            opacity: animation,
+                            child: ScaleTransition(
+                              scale: Tween(begin: .965, end: 1.0).animate(animation),
+                              child: child,
+                            ),
+                          ),
                           child: switch (_step) {
                             _Step.enterPlanet => _buildScreen1Planets(),
                             _Step.lockCoordinates => _buildScreen2Earth(),
@@ -412,7 +434,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               final p = kSolarSystemPlanets[idx];
               final isCurrent = idx == _activePlanetIdx;
               return GestureDetector(
-                onTap: () => _onPlanetTapped(p),
+                onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
                 child: AnimatedScale(
                   scale: isCurrent ? 1.0 : 0.78,
                   duration: const Duration(milliseconds: 260),
@@ -420,25 +442,18 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (p.isHabitable) Image.asset('assets/branding/orbit/earth.webp', height: 190, fit: BoxFit.contain)
+                      if (p.isHabitable) SizedBox.square(dimension: 178, child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => const RadialGradient(
+                          colors: [Colors.white, Colors.white, Colors.transparent],
+                          stops: [0, .92, 1],
+                        ).createShader(bounds),
+                        child: Image.asset('assets/branding/orbit/earth.webp',
+                          fit: BoxFit.cover, filterQuality: FilterQuality.high),
+                      ))
                       else Stack(
                         alignment: Alignment.center,
                         children: [
-                          if (p.isHabitable)
-                            Container(
-                              width: 196,
-                              height: 196,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: _gold, width: 2.5),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _gold.withValues(alpha: 0.35),
-                                    blurRadius: 24,
-                                  ),
-                                ],
-                              ),
-                            ),
                           Container(
                             width: 162,
                             height: 162,
@@ -455,26 +470,27 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                 ),
                               ],
                             ),
-                            child: p.hdAssetPath != null
-                                ? ClipOval(
-                                    child: Image.asset(p.hdAssetPath!, fit: BoxFit.cover),
-                                  )
-                                : null,
+                            child: p.hdAssetPath == null ? null
+                                : ClipOval(child: Image.asset(p.hdAssetPath!, fit: BoxFit.cover)),
+                          ),
+                          Transform.rotate(
+                            angle: -.30,
+                            child: Container(
+                              width: p.hasRing ? 218 : 190,
+                              height: p.hasRing ? 70 : 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: (p.hasRing ? _gold : p.gradientColors.first)
+                                      .withValues(alpha: p.hasRing ? .85 : .32),
+                                  width: p.hasRing ? 2 : 1,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                      Container(
-                        width: 118,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(100),
-                          boxShadow: [BoxShadow(
-                            color: (isCurrent ? _gold : p.gradientColors.first).withValues(alpha: .55),
-                            blurRadius: 14,
-                          )],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
                       Text(
                         p.name,
                         style: const TextStyle(
@@ -502,14 +518,22 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
 
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
-            onPressed: _activePlanetIdx > 0 ? () => _moveToPlanet(_activePlanetIdx - 1) : null),
+            onPressed: _activePlanetIdx == 0 ? null : () => _moveToPlanet(_activePlanetIdx - 1)),
           for (var i = 0; i < kSolarSystemPlanets.length; i++)
             Semantics(button: true, selected: i == _activePlanetIdx, label: kSolarSystemPlanets[i].name,
-              child: InkWell(onTap: () => _moveToPlanet(i), child: SizedBox(width: 17, height: 42,
-                child: Center(child: Icon(Icons.circle, size: i == _activePlanetIdx ? 10 : 5,
-                  color: i == _activePlanetIdx ? _gold : const Color(0xFFAFB8D0)))))),
+              child: InkWell(onTap: () => _moveToPlanet(i),
+                child: SizedBox(width: 18, height: 38, child: Center(child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  width: i == _activePlanetIdx ? 14 : 5, height: 5,
+                  decoration: BoxDecoration(
+                    color: i == _activePlanetIdx ? _gold : const Color(0xFF929DB8),
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: i == _activePlanetIdx ? const [BoxShadow(color: _gold, blurRadius: 10)] : null,
+                  ),
+                ))))),
           IconButton(tooltip: 'Next planet', icon: const Icon(Icons.chevron_right),
-            onPressed: _activePlanetIdx < kSolarSystemPlanets.length - 1 ? () => _moveToPlanet(_activePlanetIdx + 1) : null),
+            onPressed: _activePlanetIdx == kSolarSystemPlanets.length - 1
+              ? null : () => _moveToPlanet(_activePlanetIdx + 1)),
         ]),
         // Planet Rejection Toast
         AnimatedSize(
@@ -602,9 +626,23 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         ),
         ),
         const SizedBox(height: 24),
-        if (_jetReady) Expanded(child: Center(child: AspectRatio(
-          aspectRatio: _jet.value.aspectRatio, child: VideoPlayer(_jet),
-        ))) else _art('capsule'),
+        Expanded(child: AnimatedOpacity(
+          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 360),
+          opacity: _deploying ? 0 : 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset('assets/branding/orbit/capsule.webp', fit: BoxFit.cover),
+              AnimatedOpacity(
+                opacity: _jetReady ? 1 : 0,
+                duration: const Duration(milliseconds: 420),
+                child: _jetReady ? Center(child: AspectRatio(
+                  aspectRatio: _jet.value.aspectRatio, child: VideoPlayer(_jet),
+                )) : const SizedBox.shrink(),
+              ),
+            ]),
+          ),
+        )),
         const SizedBox(height: 30),
         _NeonDropdown(
           prefix: 'State: ',

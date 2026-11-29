@@ -6,7 +6,6 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/chat_space_backdrop.dart';
 import '../../onboarding/presentation/orbyx_space_onboarding_screen.dart';
-import 'orbyx_launch_video.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -106,14 +105,10 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       if (_usingSound) await _score.pause();
       if (!mounted) return;
-      if (!MediaQuery.disableAnimationsOf(context)) {
-        await Navigator.of(context).push<void>(MaterialPageRoute(
-          builder: (_) => OrbyxLaunchVideo(sound: _usingSound)));
-      }
-      if (!mounted) return;
       if (_usingSound) unawaited(_playScore());
       final destination = await Navigator.of(context).push<({String state,String city})>(
         MaterialPageRoute(builder: (route) => OrbyxSpaceDescentV2(
+          jetSound: JetSoundHook()..isMuted = !_usingSound,
           onAuthorizedLanding: (state,city,_) => Navigator.pop(route,(state:state,city:city)))));
       if (!mounted || destination == null) return;
       await _saveOrbit(destination.state,destination.city);
@@ -299,17 +294,25 @@ class _AuthScreenState extends State<AuthScreen> {
           final region = city == null ? null : [city, if (_orbitState case final state?) state].join(', ');
           final pods = _activePods;
           final brand = Column(mainAxisSize: MainAxisSize.min, children: [
-            ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const RadialGradient(
-                radius: .78,
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, .63, 1],
-              ).createShader(bounds),
-              child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
-                semanticLabel: 'Orbyx. Find people in your orbit.',
-                fit: BoxFit.contain, filterQuality: FilterQuality.high),
+            SizedBox.square(
+              dimension: desktop ? 280 : 174,
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (bounds) => const RadialGradient(
+                  colors: [Colors.white, Colors.white, Colors.transparent],
+                  stops: [0, .94, 1],
+                ).createShader(bounds),
+                child: Image.asset('assets/branding/orbit/india-globe.webp',
+                  semanticLabel: 'Earth centered on India',
+                  fit: BoxFit.cover, filterQuality: FilterQuality.high),
+              ),
             ),
+            const Text('Orbyx', style: TextStyle(
+              color: Color(0xFFFFD679), fontSize: 48, fontWeight: FontWeight.w800,
+              letterSpacing: -2,
+            )),
+            const Text('Find people in your orbit.'),
+            const SizedBox(height: 14),
             Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
               Chip(
                 avatar: const Icon(Icons.location_on_outlined, size: 18),

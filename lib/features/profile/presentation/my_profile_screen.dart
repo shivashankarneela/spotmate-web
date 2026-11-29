@@ -357,10 +357,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     )['name'];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF222951),
+      backgroundColor: const Color(0xFF151920),
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit profile' : 'Account'),
-        backgroundColor: const Color(0xFF222951),
+        backgroundColor: const Color(0xFF151920),
         actions: [
           if (!_isEditing && widget.notificationsAction != null) widget.notificationsAction!,
           if (!_isEditing)
@@ -473,11 +473,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.badge, size: 18, color: Color(0xFFA8325C)),
+                  const Icon(Icons.badge, size: 18, color: Color(0xFFFFCF80)),
                   const SizedBox(width: 6),
                   Text(
                     'User ID: ${_spotmateId ?? "SM-XXXXXX"}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFA8325C)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFFFCF80)),
                   ),
                   const SizedBox(width: 8),
                   InkWell(
@@ -489,7 +489,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         );
                       }
                     },
-                    child: const Icon(Icons.copy, size: 16, color: Color(0xFFA8325C)),
+                    child: const Icon(Icons.copy, size: 16, color: Color(0xFFFFCF80)),
                   ),
                 ],
               ),
@@ -540,7 +540,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               const FriendsPreview(),
               const SizedBox(height: 16),
               Card(
-                color: const Color(0xFFF4EEFF),
+                color: const Color(0xFF242C38),
                 shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
                 child: Padding(
                   padding:const EdgeInsets.all(18),
@@ -675,7 +675,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text('Sign Out'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFA8325C),
+                  foregroundColor: const Color(0xFFFFCF80),
                   side: const BorderSide(color: Color(0xFFF0DBE1)),
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
@@ -698,10 +698,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFFA8325C)),
+          Icon(icon, size: 20, color: const Color(0xFFFFCF80)),
           const SizedBox(width: 12),
-          Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold)),
-          Expanded(child: Text(value, style: TextStyle(color: Colors.grey[800]))),
+          Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD2DBE8))),
+          Expanded(child: Text(value, style: const TextStyle(color: Color(0xFFF0F3F8)))),
         ],
       ),
     );

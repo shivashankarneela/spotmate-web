@@ -59,29 +59,29 @@ class SpotmateApp extends StatelessWidget {
         splashColor: const Color(0x229D7DF9),
         highlightColor: const Color(0x149D7DF9),
         primaryColor: const Color(0xFF7654BD),
-        canvasColor: const Color(0xFF151B2D),
+        canvasColor: const Color(0xFF151920),
         dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFF202A41),
+          backgroundColor: const Color(0xFF242C38),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF202A41),
-          modalBackgroundColor: Color(0xFF202A41),
+          backgroundColor: Color(0xFF242C38),
+          modalBackgroundColor: Color(0xFF242C38),
           showDragHandle: true,
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: const Color(0xFF344273),
+          backgroundColor: const Color(0xFF28344D),
           selectedColor: const Color(0xFF353050),
           labelStyle: const TextStyle(color: Color(0xFFF4EEFF)),
           side: const BorderSide(color: Color(0xFF48415C)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         navigationBarTheme: const NavigationBarThemeData(
-          backgroundColor: Color(0xFF202A41),
+          backgroundColor: Color(0xFF242C38),
           indicatorColor: Color(0xFF353050),
         ),
         tabBarTheme: const TabBarThemeData(
-          labelColor: Color(0xFFC6ADFF),
+          labelColor: Color(0xFFD6E0F2),
           unselectedLabelColor: Color(0xFFC0B6D7),
           indicatorColor: Color(0xFF7654BD),
           dividerColor: Color(0xFF353149),
@@ -110,7 +110,7 @@ class SpotmateApp extends StatelessWidget {
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
-            foregroundColor: const Color(0xFFC6ADFF),
+            foregroundColor: const Color(0xFFD6E0F2),
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -118,10 +118,10 @@ class SpotmateApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
         dividerColor: const Color(0xFF353149),
-        iconTheme: const IconThemeData(color: Color(0xFFC6ADFF)),
-        scaffoldBackgroundColor: const Color(0xFF151B2D),
+        iconTheme: const IconThemeData(color: Color(0xFFD6E0F2)),
+        scaffoldBackgroundColor: const Color(0xFF151920),
         cardTheme: CardThemeData(
-          color: const Color(0xFF202A41),
+          color: const Color(0xFF242C38),
           elevation: 0,
           shadowColor: const Color(0x16000000),
           margin: EdgeInsets.zero,
@@ -155,14 +155,14 @@ class SpotmateApp extends StatelessWidget {
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF151B2D),
+          backgroundColor: Color(0xFF151920),
           foregroundColor: Color(0xFFF4EEFF),
           elevation: 0,
           centerTitle: false,
         ),
         inputDecorationTheme: const InputDecorationTheme(
           filled: true,
-          fillColor: Color(0xFF202A41),
+          fillColor: Color(0xFF242C38),
           contentPadding: EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
@@ -185,7 +185,7 @@ class SpotmateApp extends StatelessWidget {
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
           backgroundColor: Color(0xFF28345D),
-          selectedItemColor: Color(0xFFC6ADFF),
+          selectedItemColor: Color(0xFFD6E0F2),
           unselectedItemColor: Color(0xFFBDB3D4),
           selectedLabelStyle: TextStyle(
             fontWeight: FontWeight.w600,
