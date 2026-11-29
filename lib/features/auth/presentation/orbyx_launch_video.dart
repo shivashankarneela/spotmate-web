@@ -91,7 +91,7 @@ class _OrbyxLaunchVideoState extends State<OrbyxLaunchVideo> {
           icon: Icon(_sound ? Icons.volume_up_outlined : Icons.volume_off_outlined),
         ),
         TextButton(onPressed: _finish, child: const Text('Skip', style: TextStyle(color: Colors.white))),
-      ]))),
+      ])),
     ]))),
   );
 }
