@@ -481,7 +481,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (_readingMessages.contains(entry.key)) continue;
         final row = entry.value.currentContext?.findRenderObject();
         if (row is! RenderBox || !row.attached || !row.hasSize) continue;
-        final viewport = RenderAbstractViewport.maybeOf(row);
+        final Object? viewport = RenderAbstractViewport.maybeOf(row);
         if (viewport is! RenderBox || !viewport.attached || !viewport.hasSize) continue;
         final top = row.localToGlobal(Offset.zero, ancestor: viewport).dy;
         final bottom = top + row.size.height;
