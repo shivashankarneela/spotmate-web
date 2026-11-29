@@ -30,11 +30,13 @@
       };
       const events = ['resize', 'scroll'];
       for (const event of events) window.visualViewport?.addEventListener(event, notify);
+      window.addEventListener('resize', notify);
       document.addEventListener('focusin', notify);
       document.addEventListener('focusout', notify);
       return () => {
         if (frame) cancelAnimationFrame(frame);
         for (const event of events) window.visualViewport?.removeEventListener(event, notify);
+        window.removeEventListener('resize', notify);
         document.removeEventListener('focusin', notify);
         document.removeEventListener('focusout', notify);
       };
@@ -45,8 +47,11 @@
       while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
       if (!viewport || Math.abs(viewport.scale - 1) > 0.01 ||
           !(focused?.matches('input, textarea') || focused?.isContentEditable)) return null;
-      if (window.innerHeight - viewport.height < 90) return null;
-      return viewport.height + viewport.offsetTop;
+      const visibleBottom = viewport.height + viewport.offsetTop;
+      // Use only the bottom overlap, since browsers can pan the viewport
+      // toward the focused field when the keyboard opens.
+      if (window.innerHeight - visibleBottom < 48) return null;
+      return visibleBottom;
     };
     window.spotmateNotificationStatus = () =>
       typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;

@@ -1,3 +1,5 @@
+import 'voice_note_controls.dart';
+import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'room_presence.dart';
 import '../../../core/widgets/horizontal_swipe_action.dart';
@@ -95,6 +97,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   Timer? _typingTimer;
   Timer? _clearTypingTimer;
   bool _hasAnnouncedTyping=false;
+  DateTime? _lastTypingBroadcast;
   final Set<String> _typingUsers={};
   final _memberScroll = ScrollController();
   String? _focusedMember;
@@ -637,6 +640,17 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
         });
   }
 
+  String get _roomTypingLabel {
+    final names = <String>[
+      for (final member in _roomPeople)
+        if (_typingUsers.contains(member['user_id']?.toString()))
+          ((member['user_profiles'] as Map?)?['name']?.toString() ?? '').trim(),
+    ].where((name) => name.isNotEmpty).toList();
+    if (names.isEmpty) return 'Someone Typing…';
+    if (names.length <= 2) return '${names.join(' and ')} Typing…';
+    return '${names.first} and ${names.length - 1} others Typing…';
+  }
+
   void _receiveTyping(Map<String, dynamic> payload) {
     final id = payload['user_id']?.toString();
     if (id == null || id == _userId || !mounted) return;
@@ -653,21 +667,32 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     });
   }
 
-  void _onTyping(String value){
-    if(value.trim().isNotEmpty&&!_hasAnnouncedTyping){
-      _hasAnnouncedTyping=true;
-      _presenceChannel.sendBroadcastMessage(event:'typing',payload:{
-        'user_id':_userId,'active':true,
+  void _onTyping(String value) {
+    _typingTimer?.cancel();
+    if (value.trim().isEmpty) {
+      if (_hasAnnouncedTyping) {
+        _hasAnnouncedTyping = false;
+        _presenceChannel.sendBroadcastMessage(event: 'typing', payload: {
+          'user_id': _userId,
+          'active': false,
+        });
+      }
+      return;
+    }
+
+    final now = DateTime.now();
+    final last = _lastTypingBroadcast;
+    if (!_hasAnnouncedTyping ||
+        last == null ||
+        now.difference(last) >= const Duration(seconds: 2)) {
+      _hasAnnouncedTyping = true;
+      _lastTypingBroadcast = now;
+      _presenceChannel.sendBroadcastMessage(event: 'typing', payload: {
+        'user_id': _userId,
+        'active': true,
       });
     }
-    _typingTimer?.cancel();
-    _typingTimer=Timer(const Duration(seconds:2),(){
-      if(!_hasAnnouncedTyping)return;
-      _hasAnnouncedTyping=false;
-      _presenceChannel.sendBroadcastMessage(event:'typing',payload:{
-        'user_id':_userId,'active':false,
-      });
-    });
+    _typingTimer = Timer(const Duration(seconds: 2), () => _onTyping(''));
   }
 
   Future<void> _loadRoomAccess() async {
@@ -1007,7 +1032,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             ),
           ]),
         ),
-        if (_showPeople && !keyboardOpen && indices.isNotEmpty)
+        if (_showPeople && !keyboardOpen)
           SizedBox(
             height: size + 27,
             child: LayoutBuilder(builder: (context, constraints) {
@@ -1045,7 +1070,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                       width: stageWidth,
                       height: size + 27,
                       child: Stack(children: [
-                        if (_wallpaperCity case final city?) Positioned.fill(child: _wallpaper(city, lobby:true)),
+                        Positioned.fill(child: _lobbyWallpaper()),
                         ..._placedProps(indices, stageWidth, size, false),
                         for (final index in indices)
                           Positioned(
@@ -1073,9 +1098,23 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     return const {'kolkata', 'lucknow', 'coimbatore', 'chennai', 'jaipur', 'pune', 'mumbai', 'kochi', 'bengaluru', 'ahmedabad', 'new_delhi', 'vijayawada', 'visakhapatnam', 'warangal', 'hyderabad'}.contains(key) ? key : null;
   }
 
-  Widget _wallpaper(String city, {required bool lobby}) {
-    final file = lobby ? 'lobby/${city}_lobby_8x1' : 'chat/${city}_chat_16x9';
-    return IgnorePointer(child: Image.asset('assets/wallpapers/$file.jpg', fit: BoxFit.cover,
+  Widget _lobbyWallpaper() {
+    const fallback = 'assets/wallpapers/lobby/default_lobby.webp';
+    final city = _wallpaperCity;
+    return IgnorePointer(child: Image.asset(
+      city == null ? fallback : 'assets/wallpapers/lobby/${city}_lobby_8x1.jpg',
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+      errorBuilder: (_, __, ___) => city == null
+          ? const SizedBox.shrink()
+          : Image.asset(fallback, fit: BoxFit.cover, excludeFromSemantics: true,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+    ));
+  }
+
+  Widget _chatWallpaper(String city) {
+    return IgnorePointer(child: Image.asset('assets/wallpapers/chat/${city}_chat_16x9.jpg', fit: BoxFit.cover,
       filterQuality: FilterQuality.high, excludeFromSemantics: true,
       errorBuilder: (_, __, ___) => const SizedBox.shrink()));
   }
@@ -1327,14 +1366,21 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   Future<void> _playVoice(String path) async {
     try {
       if (_playingPath == path) {
-        await _player.stop();
-        if (mounted) setState(() => _playingPath = null);
-        return;
+        if (_player.state == PlayerState.playing) {
+          await _player.pause();
+          return;
+        }
+        if (_player.state == PlayerState.paused) {
+          await _player.resume();
+          return;
+        }
       }
       final url = await _signedMedia(path);
       if (!mounted) return;
+      setState(() => _playingPath = path);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || _playingPath != path) return;
       await _player.play(UrlSource(url));
-      if (mounted) setState(() => _playingPath = path);
     } catch (_) {
       _mediaLinks.remove(path);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -1345,10 +1391,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   final Set<String> _revealedImages = {};
 
   Widget _roomMedia(String path, String kind, String label) {
-    if (kind == 'voice') return TextButton.icon(
-      onPressed: () => _playVoice(path),
-      icon: Icon(_playingPath == path ? Icons.stop_rounded : Icons.play_arrow_rounded),
-      label: const Text('Voice note'),
+    if (kind == 'voice') return VoiceNotePlayback(
+      player: _player,
+      active: _playingPath == path,
+      onPlay: () => _playVoice(path),
     );
     if (label != 'Sticker' && label != 'GIF' && !_revealedImages.contains(path)) {
       return TextButton.icon(
@@ -1368,7 +1414,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           onTap: () => showDialog<void>(context: context, builder: (_) =>
             Dialog(child: InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)))),
           child: ClipRRect(borderRadius: BorderRadius.circular(10),
-            child: Image.network(url, width: 260, height: 180, fit: BoxFit.contain,
+            child: Image.network(url, width: 80, height: 60, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const Text('Photo unavailable'))),
         );
       },
@@ -1576,6 +1622,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     if(uid==null||body.isEmpty||_sending||_mediaBusy||_recording||body.length>500)return;
     if(widget.isCityChat && const [r'\start',r'\stop',r'\change',r'\results',r'\rules'].contains(body.toLowerCase())){
       _messageController.clear();
+      _onTyping('');
       final command=body.substring(1).toLowerCase();
       if(command=='rules'){
         await showDialog<void>(context: context, builder: (dialog) => AlertDialog(
@@ -1598,6 +1645,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       });
       if(!mounted)return;
       _messageController.clear();
+      _onTyping('');
       if (widget.isCityChat) unawaited(_guess(body));
       unawaited(_selectPose('Relaxed'));
       setState(_clearReply);
@@ -2017,7 +2065,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           ),
           Expanded(
             child: Stack(fit:StackFit.expand,children:[
-              if (_wallpaperCity case final city?) Opacity(opacity:0.40,child:_wallpaper(city,lobby:false)),
+              if (_wallpaperCity case final city?) Opacity(opacity:0.40,child:_chatWallpaper(city)),
               _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
@@ -2201,11 +2249,11 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                   )),
                 ),
             ]),
-          _peopleStrip(context),
-          if(_typingUsers.isNotEmpty)const Padding(
-            padding:EdgeInsets.symmetric(vertical:4,horizontal:16),
+          RepaintBoundary(child: _peopleStrip(context)),
+          if (_typingUsers.isNotEmpty) Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
             child:Align(alignment:Alignment.centerLeft,
-              child:Text('Someone is typing...',style:TextStyle(
+              child:Text(_roomTypingLabel, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(
                 color:Color(0xFF746B74),fontStyle:FontStyle.italic,fontSize:12))),
           ),
           if (_replyId != null)
@@ -2217,22 +2265,17 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                   onPressed: () => setState(_clearReply)),
               ]),
             ),
-          if (_recording)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(children: [
-                const Expanded(child: Text('Recording · up to 15 seconds')),
-                TextButton(onPressed: () => _finishVoice(cancel: true), child: const Text('Discard')),
-                TextButton(onPressed: _finishVoice, child: const Text('Send')),
-              ]),
-            ),
+          if (_recording) VoiceNoteRecording(
+            onDiscard: () => _finishVoice(cancel: true),
+            onSend: _finishVoice,
+          ),
           if (_mediaBusy) const LinearProgressIndicator(),
-          SafeArea(top: false, child: Padding(
+          SafeArea(top: false, minimum: const EdgeInsets.only(bottom: 4), child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0xFFD6E3DE))),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: themeAccent.withOpacity(.16))),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',
                     visualDensity: VisualDensity.compact,
@@ -2249,11 +2292,13 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                           }
                         },
                       ),
-                    minLines: 1, maxLines: 3, maxLength: 500, textCapitalization: TextCapitalization.sentences,
+                    minLines: 1, maxLines: 3, maxLength: 500,
+                    textInputAction: TextInputAction.newline,
+                    textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(hintText: 'Message',counterText: '',isDense: true,
                       contentPadding: EdgeInsets.symmetric(vertical: 9), border: InputBorder.none,
                       enabledBorder: InputBorder.none,focusedBorder: InputBorder.none),
-                    onSubmitted: (_) => _send())),
+                  )),
                   if(widget.isCityChat) IconButton(tooltip:'Chat Games',visualDensity:VisualDensity.compact,onPressed:_launchGames,icon:const Icon(Icons.sports_esports_outlined,size:20)),
                   IconButton(tooltip: 'Attach image', visualDensity: VisualDensity.compact,
                     onPressed: _mediaBusy || _recording ? null : () => _pickRoomPhoto(),
@@ -2264,10 +2309,15 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ValueListenableBuilder<TextEditingValue>(valueListenable: _messageController,
                 builder: (_, value, child) {
                   final send = value.text.trim().isNotEmpty;
-                  return IconButton.filled(tooltip: send ? 'Send message' : 'Record voice note',
+                  return VoiceNoteGesture(
+                    enabled: !send && !_sending && !_mediaBusy && !_recording,
+                    onStart: _startVoice,
+                    onFinish: _finishVoice,
+                    child: IconButton.filled(tooltip: send ? 'Send message' : 'Hold to record voice note',
                     style: IconButton.styleFrom(backgroundColor: themeAccent,foregroundColor: mint),
                     onPressed: _sending || _mediaBusy || _recording ? null : send ? _send : _startVoice,
-                    icon: Icon(send ? Icons.send_rounded : Icons.mic_none));
+                    icon: Icon(send ? Icons.send_rounded : Icons.mic_none)),
+                  );
                 }),
             ]),
           )),

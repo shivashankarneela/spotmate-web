@@ -48,7 +48,9 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+    if (!kIsWeb &&
+        (state == AppLifecycleState.hidden ||
+            state == AppLifecycleState.paused)) {
       _dismissed = false;
     } else if (state == AppLifecycleState.resumed) {
       _refresh();
@@ -63,36 +65,50 @@ class _NotificationPermissionPromptState extends State<NotificationPermissionPro
 
   @override
   Widget build(BuildContext context) {
-    final show = !_dismissed && (_state == 'default' || _state == 'denied');
-    final webDenied = kIsWeb && _state == 'denied';
+    // Browsers require users to change a denied permission in site settings.
+    final show =
+        !_dismissed && (_state == 'default' || (!kIsWeb && _state == 'denied'));
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
         if (show)
           Positioned(
-            left: 12, right: 12, top: MediaQuery.paddingOf(context).top + 6,
+            left: 12,
+            right: 12,
+            top: MediaQuery.paddingOf(context).top + 6,
             child: Material(
               elevation: 5,
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(12),
-              child: ListTile(
-                title: const Text('Enable notifications'),
-                subtitle: Text(webDenied
-                    ? 'Allow notifications in your browser’s site settings.'
-                    : 'Get alerts for messages and calls.'),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (!webDenied)
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Enable notifications'),
+                          Text(
+                            'Get alerts for messages and calls.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
                     TextButton(
                       onPressed: _request,
                       child: Text(_state == 'denied' ? 'Settings' : 'Allow'),
                     ),
-                  IconButton(
-                    tooltip: 'Dismiss',
-                    onPressed: () => setState(() => _dismissed = true),
-                    icon: const Icon(Icons.close),
-                  ),
-                ]),
+                    IconButton(
+                      tooltip: 'Dismiss',
+                      onPressed: () => setState(() => _dismissed = true),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

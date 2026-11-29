@@ -1,3 +1,5 @@
+import 'voice_note_controls.dart';
+import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
 import 'call_media.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' show MediaStream;
@@ -52,6 +54,71 @@ class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
   final _composerFocus = FocusNode();
   Map<String, dynamic>? _replyTarget;
+
+  RealtimeChannel? _typingChannel;
+  Timer? _localTypingTimeout;
+  Timer? _remoteTypingTimeout;
+  bool _typingReady = false;
+  bool _otherUserTyping = false;
+  DateTime? _lastTypingSent;
+
+  void _subscribeToTyping() {
+    _typingChannel = _supabase
+        .channel(
+          'haloberry-dm-typing:${widget.conversationId}',
+          opts: const RealtimeChannelConfig(private: true),
+        )
+        .onBroadcast(event: 'typing', callback: (payload) {
+          if (!mounted ||
+              payload['sender'] == _supabase.auth.currentUser?.id) return;
+          _remoteTypingTimeout?.cancel();
+          final active = payload['active'] == true;
+          if (_otherUserTyping != active) setState(() => _otherUserTyping = active);
+          if (active) {
+            _remoteTypingTimeout = Timer(const Duration(seconds: 5), () {
+              if (mounted) setState(() => _otherUserTyping = false);
+            });
+          }
+        })
+        .subscribe((status, _) {
+          _typingReady = status == RealtimeSubscribeStatus.subscribed;
+        });
+  }
+
+  Future<void> _broadcastTyping(bool active) async {
+    if (!_typingReady) return;
+    try {
+      await _typingChannel?.sendBroadcastMessage(event: 'typing', payload: {
+        'sender': _supabase.auth.currentUser?.id,
+        'active': active,
+      });
+    } catch (error) {
+      debugPrint('Private typing broadcast unavailable: $error');
+    }
+  }
+
+  void _stopTyping() {
+    _localTypingTimeout?.cancel();
+    if (_lastTypingSent == null) return;
+    _lastTypingSent = null;
+    unawaited(_broadcastTyping(false));
+  }
+
+  void _onTypingChanged(String text) {
+    if (text.trim().isEmpty) {
+      _stopTyping();
+      return;
+    }
+    _localTypingTimeout?.cancel();
+    final now = DateTime.now();
+    final last = _lastTypingSent;
+    if (_typingReady &&
+        (last == null || now.difference(last) >= const Duration(seconds: 1))) {
+      _lastTypingSent = now;
+      unawaited(_broadcastTyping(true));
+    }
+    _localTypingTimeout = Timer(const Duration(seconds: 2), _stopTyping);
+  }
 
   void _selectReply(Map<String, dynamic> message) {
     setState(() => _replyTarget = message);
@@ -142,6 +209,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _fetchMessagesAndMarkRead();
     _subscribeToRealtime();
+    _subscribeToTyping();
     _subscribeReactions();
     _fetchOtherUserPresence();
     _loadContact();
@@ -379,9 +447,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (mounted && _scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          _scrollController.position.minScrollExtent,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -444,10 +512,12 @@ class _ChatScreenState extends State<ChatScreen> {
               final newMsg = payload.newRecord;
               
               if (!_messages.any((m) => m['id'] == newMsg['id'])) {
+                final followLatest = !_scrollController.hasClients ||
+                    _scrollController.position.extentBefore < 48;
                 setState(() {
                   _messages.add(newMsg);
                 });
-                _scrollToBottom();
+                if (followLatest) _scrollToBottom();
               }
 
               if (newMsg['sender_id'] != myId && newMsg['read_at'] == null) {
@@ -482,6 +552,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if ((text.isEmpty && imageUrl == null) || user == null) return;
 
     _messageController.clear();
+    _stopTyping();
 
     try {
       await _insertMessage({
@@ -624,11 +695,19 @@ class _ChatScreenState extends State<ChatScreen> {
       final url = await _getChatImageUrl(path);
       if (voice) {
         if (_playingMessage == id) {
-          await _player.stop();
-          if (mounted) setState(() => _playingMessage=null);
+          if (_player.state == PlayerState.playing) {
+            await _player.pause();
+          } else if (_player.state == PlayerState.paused) {
+            await _player.resume();
+          } else {
+            await _player.play(UrlSource(url));
+          }
         } else {
+          if (!mounted) return;
+          setState(() => _playingMessage = id);
+          await WidgetsBinding.instance.endOfFrame;
+          if (!mounted || _playingMessage != id) return;
           await _player.play(UrlSource(url));
-          if (mounted) setState(() => _playingMessage=id);
         }
       } else {
         final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
@@ -1055,6 +1134,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _stopTyping();
+    _remoteTypingTimeout?.cancel();
+    _typingChannel?.unsubscribe();
     _subscription?.unsubscribe();
     _reactionsChannel?.unsubscribe();
     _profileSubscription?.unsubscribe();
@@ -1121,7 +1203,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   children: [
                     Text(_currentName ?? widget.otherUserName, maxLines: 1,
                       overflow: TextOverflow.ellipsis, style: TextStyle(fontSize:16,fontWeight:FontWeight.bold,color:_chatTheme.text)),
-                    Text(_presenceText(), style: TextStyle(fontSize:11,color:_otherUserOnline ? Colors.green : _chatTheme.secondaryText,fontWeight:FontWeight.w600)),
+                    Text(_otherUserTyping ? 'Typing…' : _presenceText(), style: TextStyle(fontSize:11,color:_otherUserOnline ? Colors.green : _chatTheme.secondaryText,fontWeight:FontWeight.w600)),
                   ],
                 ),
               ),
@@ -1181,7 +1263,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
         children: [
           if (_searching) Padding(padding:const EdgeInsets.all(8),
@@ -1192,9 +1274,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 suffixIcon:IconButton(icon:const Icon(Icons.close),onPressed:(){
                   _searchController.clear();setState((){_searching=false;_search='';});
                 })))),
-          if (_recording) MaterialBanner(content:const Text('Recording voice note (max 15 seconds)'),actions:[
-            TextButton(onPressed:()=>_finishVoiceNote(cancel:true),child:const Text('Discard')),
-            FilledButton(onPressed:_finishVoiceNote,child:const Text('Send voice note'))]),
+          if (_recording) VoiceNoteRecording(
+            onDiscard: () => _finishVoiceNote(cancel: true),
+            onSend: _finishVoiceNote,
+          ),
           if (_isUploadingImage)
             const LinearProgressIndicator(color: Color(0xFF6C63FF), minHeight: 3),
 
@@ -1220,10 +1303,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       )
                     : ListView.builder(
                         controller: _scrollController,
+                        // Anchor the latest message above the composer as its viewport shrinks.
+                        reverse: true,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         itemCount: visibleMessages.length,
+                        findChildIndexCallback: (key) {
+                          if (key is! ValueKey<String>) return null;
+                          final index = visibleMessages.indexWhere(
+                            (message) => message['id'].toString() == key.value,
+                          );
+                          return index < 0 ? null : visibleMessages.length - 1 - index;
+                        },
                         itemBuilder: (context, index) {
-                          final msg = visibleMessages[index];
+                          final msg = visibleMessages[visibleMessages.length - 1 - index];
                           final isMe = msg['sender_id'] == myId;
                           final messageId = msg['id'].toString();
                           final reactions = <String, int>{};
@@ -1239,6 +1331,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           final formattedTime = time != null ? DateFormat('hh:mm a').format(time) : '';
 
                           return Align(
+                            key: ValueKey(messageId),
                             alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                             child: MouseRegion(
                               onEnter: (_) => setState(() => _hoveredMessageId = messageId),
@@ -1248,7 +1341,6 @@ class _ChatScreenState extends State<ChatScreen> {
                                 }
                               },
                               child: HorizontalSwipeAction(
-                                key: ValueKey(messageId),
                                 onSwipe: msg.containsKey('reply_to')
                                     ? () => _selectReply(msg)
                                     : null,
@@ -1261,12 +1353,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ? MediaQuery.sizeOf(context).width * .78 : 520),
                                 decoration: BoxDecoration(
                                   color: isMe ? _chatTheme.outgoing : _chatTheme.incoming,
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: const Radius.circular(18),
-                                    topRight: const Radius.circular(18),
-                                    bottomLeft: isMe ? const Radius.circular(18) : const Radius.circular(4),
-                                    bottomRight: isMe ? const Radius.circular(4) : const Radius.circular(18),
-                                  ),
+                                  borderRadius: BorderRadius.circular(20),
                                   boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 4, offset: const Offset(0, 2)),
                                   ],
@@ -1304,7 +1391,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                         const SizedBox(height: 6),
                                       ],
 
-                                      if (msg['attachment_path'] != null)
+                                      if (msg['attachment_path'] != null && msg['attachment_type'] == 'voice')
+                                        VoiceNotePlayback(
+                                          player: _player,
+                                          active: _playingMessage == messageId,
+                                          color: isMe ? _chatTheme.outgoingText : _chatTheme.accent,
+                                          onPlay: () => _openAttachment(
+                                            msg['attachment_path'].toString(), voice: true, id: messageId),
+                                        )
+                                      else if (msg['attachment_path'] != null)
                                         InkWell(
                                           onTap:()=>_openAttachment(
                                             msg['attachment_path'].toString(),
@@ -1312,9 +1407,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                             id:msg['id'].toString()),
                                           child: Padding(padding:const EdgeInsets.all(5),
                                             child:Row(mainAxisSize:MainAxisSize.min,children:[
-                                              Icon(msg['attachment_type']=='voice'
-                                                ? (_playingMessage==msg['id']?Icons.stop_circle:Icons.play_circle_fill)
-                                                : Icons.insert_drive_file,
+                                              Icon(Icons.insert_drive_file,
                                                 color:isMe?_chatTheme.outgoingText:_chatTheme.accent),
                                               const SizedBox(width:7),
                                               Flexible(child:Text(
@@ -1404,30 +1497,33 @@ class _ChatScreenState extends State<ChatScreen> {
                 onPressed: () => setState(() => _replyTarget = null),
               ),
             ]),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: _chatTheme.composer,
-              boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4, offset: const Offset(0, -2)),
-              ],
-            ),
-            child: SafeArea(
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                color: _chatTheme.composer,
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(color: _chatTheme.accent.withOpacity(.14)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0F000000),
+                    blurRadius: 20,
+                    offset: Offset(0, 6),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.emoji_emotions_outlined,
-                      color: _chatTheme.accent,
-                    ),
-                    onLongPress: _pickPack,
-                    onPressed: _showRichKeyboard,
-                  ),
-
                   PopupMenuButton<String>(
                     tooltip: 'Add a photo or file',
                     enabled: !_isUploadingImage,
-                    icon: Icon(Icons.add_circle_outline, color: _chatTheme.accent),
+                    icon: Icon(Icons.add_rounded, color: _chatTheme.accent),
+                    style: IconButton.styleFrom(
+                      backgroundColor: _chatTheme.accent.withOpacity(.10),
+                      shape: const CircleBorder(),
+                    ),
                     onSelected: (choice) {
                       if (choice == 'photo') {
                         _pickAndSendPhoto();
@@ -1445,6 +1541,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: TextField(
                       controller: _messageController,
                       focusNode: _composerFocus,
+                      onChanged: _onTypingChanged,
                       contentInsertionConfiguration: ContentInsertionConfiguration(
                         allowedMimeTypes: chatImageExtensions.keys.toList(growable: false),
                         onContentInserted: (content) {
@@ -1454,37 +1551,68 @@ class _ChatScreenState extends State<ChatScreen> {
                           }
                         },
                       ),
-                      maxLines: 4,
+                      maxLines: 5,
                       minLines: 1,
+                      textInputAction: TextInputAction.newline,
                       textCapitalization: TextCapitalization.sentences,
                       style:TextStyle(color:_chatTheme.text),
                       decoration: InputDecoration(
-                        hintText: 'Message',hintStyle:TextStyle(color:_chatTheme.secondaryText),
-                        fillColor:_chatTheme.composer,
+                        hintText: 'Message ${widget.otherUserName}…',
+                        hintStyle: TextStyle(color: _chatTheme.secondaryText),
+                        filled: false,
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                       ),
-                      onSubmitted: (_) => _sendMessage(),
                     ),
                   ),
 
                   IconButton(
-                    tooltip: _recording ? 'Send voice note' : 'Record voice note',
-                    icon: Icon(_recording ? Icons.stop_circle : Icons.mic,
-                      color:_chatTheme.accent),
-                    onPressed: _recording ? _finishVoiceNote : _startVoiceNote,
+                    icon: Icon(
+                      Icons.emoji_emotions_outlined,
+                      color: _chatTheme.accent,
+                    ),
+                    onLongPress: _pickPack,
+                    onPressed: _showRichKeyboard,
                   ),
-                  Container(
-                    margin: const EdgeInsets.only(right: 4),
-                    decoration: BoxDecoration(
-                      color:_chatTheme.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      icon: Icon(Icons.send_rounded,color:_chatTheme.background,size:20),
-                      tooltip: 'Send message',
-                      onPressed: () => _sendMessage(),
-                    ),
+
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _messageController,
+                    builder: (context, value, _) {
+                      final canSend = !_recording && value.text.trim().isNotEmpty;
+                      return VoiceNoteGesture(
+                        enabled: !canSend && !_recording && !_isUploadingImage,
+                        onStart: _startVoiceNote,
+                        onFinish: _finishVoiceNote,
+                        child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        transitionBuilder: (child, animation) => ScaleTransition(
+                          scale: animation,
+                          child: FadeTransition(opacity: animation, child: child),
+                        ),
+                        child: IconButton.filled(
+                          key: ValueKey(_recording ? 'recording' : canSend ? 'send' : 'mic'),
+                          tooltip: _recording
+                              ? 'Send voice note'
+                              : canSend ? 'Send message' : 'Record voice note',
+                          style: IconButton.styleFrom(
+                            backgroundColor: _chatTheme.accent,
+                            foregroundColor: _chatTheme.background,
+                          ),
+                          onPressed: _recording
+                              ? _finishVoiceNote
+                              : canSend ? () => _sendMessage() : _startVoiceNote,
+                          icon: Icon(_recording
+                              ? Icons.stop_circle_outlined
+                              : canSend ? Icons.send_rounded : Icons.mic_none_rounded),
+                        ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
