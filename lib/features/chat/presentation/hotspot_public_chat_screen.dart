@@ -27,6 +27,7 @@ import 'package:record/record.dart';
 import 'package:spotmate/core/utils/spotmate_image_upload.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:spotmate/core/widgets/orbyx_cosmic_background.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:spotmate/core/widgets/spotmate_avatar.dart';
 import 'package:spotmate/core/widgets/halo_illustrated_avatar.dart';
@@ -2134,14 +2135,22 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             : const Color(0xFF7654A4);
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: const Color(0xFF202C45),
+      backgroundColor: const Color(0xFF08142B),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2B3957),
+        backgroundColor: const Color(0xFF101D35),
         automaticallyImplyLeading: !widget.isCityChat,
-        title: widget.isCityChat ? TextButton.icon(
-          onPressed: widget.onPickRegion,
-          icon: const Icon(Icons.location_on_outlined),
-          label: Text(widget.cityRegion!, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: widget.isCityChat ? Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(28),
+            color: const Color(0xDD18253D),
+            border: Border.all(color: const Color(0xFFFFD679))),
+          child: TextButton.icon(
+            onPressed: widget.onPickRegion,
+            icon: const Icon(Icons.location_on_outlined, color: Color(0xFFFFD679)),
+            label: Text(widget.cityRegion!,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFFF5F8FF), fontSize: 14)),
+          ),
         ) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.hotspotName,
               maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -2201,9 +2210,18 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               child: Row(children: [
                 Expanded(child: Text(widget.hotspotName,
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-                Text('${_roomPeople.length} online',
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF746B74))),
+                  style: const TextStyle(fontSize: 18, color: Color(0xFFF8F8FD),
+                    fontWeight: FontWeight.w800))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(color: const Color(0xFF172741),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: const Color(0xFF647A96))),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.circle, color: Color(0xFF40D69B), size: 9),
+                    const SizedBox(width: 5),
+                    Text('${_roomPeople.length} online',
+                      style: const TextStyle(color: Color(0xFFD4DEEC), fontSize: 12)),
+                  ])),
               ]),
             ),
           if (widget.isCityChat && _cityBanner != 'none')
@@ -2228,14 +2246,42 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ])),
             ]),
           ),
+          if (widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
+          if(_roundOutcome case final String outcome)
+            OrbyxGlassPanel(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              highlight: true, child: Text(outcome, textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFFF4F6FB), fontWeight: FontWeight.w700))),
+          for(final line in _winnerLines) Text(line,textAlign:TextAlign.center),
+          if (_game case final game?)
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              InkWell(
+                onTap: () => setState(() => _gameExpanded = !_gameExpanded),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  child: Row(children: [
+                    const Icon(Icons.sports_esports_outlined, size: 18),
+                    const SizedBox(width: 7),
+                    Expanded(child: Text('${game.gameType.title} · tap to ${_gameExpanded ? 'hide' : 'show'} game',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                    Icon(_gameExpanded ? Icons.expand_less : Icons.expand_more, size: 20),
+                  ]),
+                ),
+              ),
+              if (_gameExpanded)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .18),
+                  child: SingleChildScrollView(child: ChatGameBotCard(
+                    key: ValueKey(game.id), session: game, onExpired: _refreshGames,
+                    onRequestHint: () async { await _games.requestHint(widget.hotspotId); await _refreshGames(); },
+                  )),
+                ),
+            ]),
+
           Expanded(
             child: Stack(fit:StackFit.expand,children:[
-              if (!widget.isCityChat || _cityBackground == 'paper')
-                const ChatSpaceBackdrop(night: true),
-              if (_wallpaperCity case final city?) Opacity(opacity: .34, child: _chatWallpaper(city)),
-              // Maintain a steady message contrast over bright city photographs.
-              if (_wallpaperCity != null) const IgnorePointer(child: ColoredBox(
-                color: Color(0x5518243D))),
+              const OrbyxCosmicBackground(earthHorizon: false,
+                density: .22, child: SizedBox.expand()),
+              const IgnorePointer(child: ColoredBox(color: Color(0xBB0A142A))),
               _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
@@ -2322,10 +2368,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                     onSwipe: removed ? null : () => _selectReply(message, mine ? 'You' : name),
                                     child: Container(
                                     margin: const EdgeInsets.only(bottom: 5),
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                                     decoration: BoxDecoration(
-                                      color: mine ? const Color(0xFF333350) : const Color(0xFF253047),
-                                      border: Border.all(color: const Color(0xFF56637F)),
+                                      color: mine ? const Color(0xF02C3B62) : const Color(0xF021304E),
+                                      border: Border.all(color: const Color(0xFF7E92B7)),
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                     child: Column(
@@ -2337,8 +2383,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                               : () => _mentionSender((profile?['username'] ?? profile?['name'])?.toString()),
                                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                                             Text(mine ? 'You' : name,
-                                              style: const TextStyle(color: ink,
-                                                fontWeight: FontWeight.w800, fontSize: 12)),
+                                              style: TextStyle(color: mine
+                                                  ? const Color(0xFFFFD679)
+                                                  : const Color(0xFF92DEFF),
+                                                fontWeight: FontWeight.w800, fontSize: 13)),
                                             if(senderId==_roomOwnerId)...[
                                               const SizedBox(width:5),
                                               const Text('OWNER',style:TextStyle(
@@ -2363,7 +2411,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                                 color: Colors.grey, fontStyle: FontStyle.italic))
                                             : mediaPath != null && mediaKind != null
                                               ? _roomMedia(mediaPath, mediaKind, body)
-                                              : Text(body, style: const TextStyle(fontSize: 14, color: ink)),
+                                              : Text(body, style: const TextStyle(fontSize: 15, color: ink, height: 1.34)),
                                         ),
                                         if (!removed && mediaKind == 'photo' &&
                                             body.isNotEmpty && body != 'Photo' && body != 'Sticker' && body != 'GIF')
@@ -2383,7 +2431,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                         if (time.isNotEmpty) ...[
                                           const SizedBox(height: 1),
                                           Text(time, style: const TextStyle(
-                                              fontSize: 10, color: Color(0xFF746B74))),
+                                              fontSize: 11, color: Color(0xFFB9C8DF))),
                                         ],
                                       ],
                                     ),
@@ -2410,33 +2458,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                   child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 17))),
               ]),
             ),
-          if(_roundOutcome case final String outcome)Text(outcome,textAlign:TextAlign.center),
-          for(final line in _winnerLines) Text(line,textAlign:TextAlign.center),
-          if (_game case final game?)
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              InkWell(
-                onTap: () => setState(() => _gameExpanded = !_gameExpanded),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Row(children: [
-                    const Icon(Icons.sports_esports_outlined, size: 18),
-                    const SizedBox(width: 7),
-                    Expanded(child: Text('${game.gameType.title} · tap to ${_gameExpanded ? 'hide' : 'show'} game',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
-                    Icon(_gameExpanded ? Icons.expand_less : Icons.expand_more, size: 20),
-                  ]),
-                ),
-              ),
-              if (_gameExpanded)
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .18),
-                  child: SingleChildScrollView(child: ChatGameBotCard(
-                    key: ValueKey(game.id), session: game, onExpired: _refreshGames,
-                    onRequestHint: () async { await _games.requestHint(widget.hotspotId); await _refreshGames(); },
-                  )),
-                ),
-            ]),
-          RepaintBoundary(child: _peopleStrip(context)),
+          if (!widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
           if (_typingUsers.isNotEmpty) Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
             child:Align(alignment:Alignment.centerLeft,
@@ -2461,8 +2483,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: const Color(0xFF34456F), borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: themeAccent.withOpacity(.16))),
+                decoration: BoxDecoration(color: const Color(0xFF1C2B49), borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: const Color(0xFF6881AE), width: 1.2)),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',
                     visualDensity: VisualDensity.compact,
@@ -2501,7 +2523,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                     onStart: _startVoice,
                     onFinish: _finishVoice,
                     child: IconButton.filled(tooltip: send ? 'Send message' : 'Hold to record voice note',
-                    style: IconButton.styleFrom(backgroundColor: themeAccent,foregroundColor: mint),
+                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFFFD679),
+                      foregroundColor: const Color(0xFF08142B)),
                     onPressed: _sending || _mediaBusy || _recording ? null : send ? _send : _startVoice,
                     icon: Icon(send ? Icons.send_rounded : Icons.mic_none)),
                   );
