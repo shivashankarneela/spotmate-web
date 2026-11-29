@@ -15,12 +15,12 @@ class SpotmateChatTheme {
       outgoingText, secondaryText, composer, accent;
 
   static const defaultTheme = SpotmateChatTheme(
-    key: 'nordic_slate', name: 'Orbyx', subtitle: 'Soft blush with muted raspberry',
-    background: Color(0xFFFFF8F8), header: Color(0xFFFFFBFA),
-    outgoing: Color(0xFFA8325C), incoming: Color(0xFFFFFBFA),
-    text: Color(0xFF392733), outgoingText: Colors.white,
-    secondaryText: Color(0xFF746B74), composer: Colors.white,
-    accent: Color(0xFFA8325C),
+    key: 'nordic_slate', name: 'Orbyx Space', subtitle: 'Deep orbit blue with violet accents',
+    background: Color(0xFF10162B), header: Color(0xFF1A2038),
+    outgoing: Color(0xFF563994), incoming: Color(0xFF1A2038),
+    text: Color(0xFFF0EBFF), outgoingText: Colors.white,
+    secondaryText: Color(0xFFC0B8DB), composer: Color(0xFF1A2038),
+    accent: Color(0xFFC4A6FF),
   );
 
   static const choices = <SpotmateChatTheme>[

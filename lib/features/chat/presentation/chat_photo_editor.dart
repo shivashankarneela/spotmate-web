@@ -22,7 +22,7 @@ Future<EditedChatPhoto?> editChatPhoto(BuildContext context, Uint8List bytes) as
   }
 }
 
-typedef _PhotoEdit = ({int turns, bool square, bool mono, String text, List<List<Offset>> strokes});
+typedef _PhotoEdit = ({int turns, Rect crop, bool mono, String text, List<List<Offset>> strokes});
 
 class _ChatPhotoEditor extends StatefulWidget {
   const _ChatPhotoEditor({required this.image});
@@ -34,7 +34,7 @@ class _ChatPhotoEditor extends StatefulWidget {
 
 class _ChatPhotoEditorState extends State<_ChatPhotoEditor> {
   final _caption = TextEditingController();
-  final _history = <_PhotoEdit>[(turns: 0, square: false, mono: false, text: '', strokes: [])];
+  final _history = <_PhotoEdit>[(turns: 0, crop: const Rect.fromLTRB(0, 0, 1, 1), mono: false, text: '', strokes: [])];
   int _index = 0;
   bool _drawing = false;
   bool _exporting = false;
@@ -49,9 +49,9 @@ class _ChatPhotoEditorState extends State<_ChatPhotoEditor> {
     });
   }
 
-  void _change({int? turns, bool? square, bool? mono, String? text, List<List<Offset>>? strokes}) {
+  void _change({int? turns, Rect? crop, bool? mono, String? text, List<List<Offset>>? strokes}) {
     final edit = _edit;
-    _save((turns: turns ?? edit.turns, square: square ?? edit.square,
+    _save((turns: turns ?? edit.turns, crop: crop ?? edit.crop,
       mono: mono ?? edit.mono, text: text ?? edit.text, strokes: strokes ?? edit.strokes));
   }
 
@@ -68,6 +68,73 @@ class _ChatPhotoEditorState extends State<_ChatPhotoEditor> {
       ),
     );
     if (mounted && text != null) _change(text: text);
+  }
+
+  Future<void> _crop() async {
+    var selection = _edit.crop;
+    final full = _PhotoPainter(widget.image,
+      (turns: _edit.turns, crop: const Rect.fromLTRB(0, 0, 1, 1),
+        mono: _edit.mono, text: _edit.text, strokes: _edit.strokes), null);
+    final result = await showDialog<Rect>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(builder: (context, refresh) => AlertDialog(
+        title: const Text('Crop photo'),
+        content: SizedBox(
+          width: 440,
+          height: 300,
+          child: Center(child: AspectRatio(
+            aspectRatio: full.imageSize.aspectRatio,
+            child: LayoutBuilder(builder: (context, bounds) {
+              final width = bounds.maxWidth;
+              final height = bounds.maxHeight;
+              final rect = Rect.fromLTRB(selection.left * width, selection.top * height,
+                selection.right * width, selection.bottom * height);
+              Widget handle({required String label, required Offset center,
+                  required bool horizontal, required void Function(double) move}) {
+                return Positioned(
+                  left: (center.dx - 18).clamp(0.0, width > 36 ? width - 36 : 0.0).toDouble(),
+                  top: (center.dy - 18).clamp(0.0, height > 36 ? height - 36 : 0.0).toDouble(),
+                  width: 36,
+                  height: 36,
+                  child: Tooltip(message: label, child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanUpdate: (event) => refresh(() =>
+                      move(horizontal ? event.delta.dx / width : event.delta.dy / height)),
+                    child: Center(child: Container(
+                      width: horizontal ? 6 : 22,
+                      height: horizontal ? 22 : 6,
+                      decoration: BoxDecoration(color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 4)]),
+                    )),
+                  )),
+                );
+              }
+              double limit(double next, double min, double max) => next.clamp(min, max).toDouble();
+              return Stack(fit: StackFit.expand, children: [
+                CustomPaint(painter: full),
+                Positioned.fromRect(rect: rect, child: IgnorePointer(child: DecoratedBox(
+                  decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 2)),
+                ))),
+                handle(label: 'Left crop edge', center: rect.centerLeft, horizontal: true,
+                  move: (d) => selection = Rect.fromLTRB(limit(selection.left + d, 0, selection.right - .05), selection.top, selection.right, selection.bottom)),
+                handle(label: 'Right crop edge', center: rect.centerRight, horizontal: true,
+                  move: (d) => selection = Rect.fromLTRB(selection.left, selection.top, limit(selection.right + d, selection.left + .05, 1), selection.bottom)),
+                handle(label: 'Top crop edge', center: rect.topCenter, horizontal: false,
+                  move: (d) => selection = Rect.fromLTRB(selection.left, limit(selection.top + d, 0, selection.bottom - .05), selection.right, selection.bottom)),
+                handle(label: 'Bottom crop edge', center: rect.bottomCenter, horizontal: false,
+                  move: (d) => selection = Rect.fromLTRB(selection.left, selection.top, selection.right, limit(selection.bottom + d, selection.top + .05, 1))),
+              ]);
+            }),
+          )),
+        ),
+        actions: [
+          TextButton(onPressed: () => refresh(() => selection = const Rect.fromLTRB(0, 0, 1, 1)), child: const Text('Reset')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, selection), child: const Text('Apply crop')),
+        ],
+      )),
+    );
+    if (mounted && result != null) _change(crop: result);
   }
 
   Future<void> _export() async {
@@ -117,8 +184,12 @@ class _ChatPhotoEditorState extends State<_ChatPhotoEditor> {
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           IconButton(tooltip: 'Undo', icon: const Icon(Icons.undo), onPressed: _index > 0 ? () => setState(() => _index--) : null),
           IconButton(tooltip: 'Redo', icon: const Icon(Icons.redo), onPressed: _index + 1 < _history.length ? () => setState(() => _index++) : null),
-          IconButton(tooltip: 'Rotate', icon: const Icon(Icons.rotate_right), onPressed: () => _change(turns: (_edit.turns + 1) % 4)),
-          IconButton(tooltip: 'Toggle square crop', isSelected: _edit.square, icon: const Icon(Icons.crop_square), onPressed: () => _change(square: !_edit.square)),
+          IconButton(tooltip: 'Rotate', icon: const Icon(Icons.rotate_right), onPressed: () {
+            final c = _edit.crop;
+            _change(turns: (_edit.turns + 1) % 4,
+              crop: Rect.fromLTRB(1 - c.bottom, c.left, 1 - c.top, c.right));
+          }),
+          IconButton(tooltip: 'Free crop', icon: const Icon(Icons.crop), onPressed: _crop),
           IconButton(tooltip: 'Black and white', isSelected: _edit.mono, icon: const Icon(Icons.filter_b_and_w), onPressed: () => _change(mono: !_edit.mono)),
           IconButton(tooltip: 'Draw', isSelected: _drawing, icon: const Icon(Icons.draw_outlined), onPressed: () => setState(() => _drawing = !_drawing)),
           IconButton(tooltip: 'Add text or emoji', icon: const Icon(Icons.text_fields), onPressed: _addText),
@@ -167,22 +238,21 @@ class _PhotoPainter extends CustomPainter {
   Size get imageSize {
     final w = image.width.toDouble();
     final h = image.height.toDouble();
-    if (edit.square) return Size.square(w < h ? w : h);
-    return edit.turns.isOdd ? Size(h, w) : Size(w, h);
+    return Size((edit.turns.isOdd ? h : w) * edit.crop.width,
+      (edit.turns.isOdd ? w : h) * edit.crop.height);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
     final sourceSize = Size(image.width.toDouble(), image.height.toDouble());
-    final cropped = edit.square ? Size.square(imageSize.width) : sourceSize;
-    final source = Alignment.center.inscribe(cropped, Offset.zero & sourceSize);
-    final targetSize = edit.turns.isOdd ? Size(size.height, size.width) : size;
+    final full = Size(size.width / edit.crop.width, size.height / edit.crop.height);
+    final targetSize = edit.turns.isOdd ? Size(full.height, full.width) : full;
     final target = Rect.fromCenter(center: Offset.zero, width: targetSize.width, height: targetSize.height);
     canvas.save();
     canvas.clipRect(bounds);
     canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
+    canvas.translate(full.width * (.5 - edit.crop.left), full.height * (.5 - edit.crop.top));
     canvas.rotate(edit.turns * 1.5707963267948966);
     final imagePaint = Paint()..filterQuality = FilterQuality.medium;
     if (edit.mono) {
@@ -190,7 +260,7 @@ class _PhotoPainter extends CustomPainter {
         .3, .59, .11, 0, 0, .3, .59, .11, 0, 0, .3, .59, .11, 0, 0, 0, 0, 0, 1, 0,
       ]);
     }
-    canvas.drawImageRect(image, source, target, imagePaint);
+    canvas.drawImageRect(image, Offset.zero & sourceSize, target, imagePaint);
     canvas.restore();
     final ink = Paint()..color = const Color(0xFFFF5B9A)
       ..strokeWidth = size.shortestSide * .012

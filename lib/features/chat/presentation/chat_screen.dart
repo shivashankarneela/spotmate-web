@@ -1,3 +1,5 @@
+import 'chat_space_backdrop.dart';
+import 'package:flutter/rendering.dart';
 import 'chat_photo_editor.dart';
 import 'voice_note_controls.dart';
 import 'voice_note_gesture.dart';
@@ -208,7 +210,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchMessagesAndMarkRead();
+    _scrollController.addListener(_checkVisibleMessages);
+    _fetchMessages();
     _subscribeToRealtime();
     _subscribeToTyping();
     _subscribeReactions();
@@ -220,7 +223,10 @@ class _ChatScreenState extends State<ChatScreen> {
 
     _presenceRefreshTimer = Timer.periodic(
       const Duration(seconds: 15),
-      (_) => _fetchOtherUserPresence(),
+      (_) {
+        _fetchOtherUserPresence();
+        _checkVisibleMessages();
+      },
     );
   }
   Future<void> _loadContact() async {
@@ -458,7 +464,65 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  Future<void> _fetchMessagesAndMarkRead() async {
+  final _unreadMessageKeys = <String, GlobalKey>{};
+  final _readingMessages = <String>{};
+  bool _readCheckQueued = false;
+
+  void _checkVisibleMessages() {
+    if (!mounted || _readCheckQueued) return;
+    _readCheckQueued = true;
+    WidgetsBinding.instance.ensureVisualUpdate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _readCheckQueued = false;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      final ids = <String>[];
+      for (final entry in _unreadMessageKeys.entries) {
+        if (_readingMessages.contains(entry.key)) continue;
+        final row = entry.value.currentContext?.findRenderObject();
+        if (row is! RenderBox || !row.attached || !row.hasSize) continue;
+        final viewport = RenderAbstractViewport.maybeOf(row);
+        if (viewport is! RenderBox || !viewport.attached || !viewport.hasSize) continue;
+        final top = row.localToGlobal(Offset.zero, ancestor: viewport).dy;
+        final bottom = top + row.size.height;
+        final visible = (bottom.clamp(0.0, viewport.size.height) -
+            top.clamp(0.0, viewport.size.height));
+        final threshold = row.size.height < viewport.size.height
+            ? row.size.height / 2 : viewport.size.height / 2;
+        if (visible >= threshold && visible > 0) ids.add(entry.key);
+      }
+      if (ids.isNotEmpty) unawaited(_markVisibleMessagesRead(ids));
+    });
+  }
+
+  Future<void> _markVisibleMessagesRead(List<String> ids) async {
+    final user = _supabase.auth.currentUser?.id;
+    if (user == null) return;
+    _readingMessages.addAll(ids);
+    final time = DateTime.now().toUtc().toIso8601String();
+    try {
+      final rows = await _supabase.from('messages')
+          .update({'read_at': time})
+          .eq('conversation_id', widget.conversationId)
+          .neq('sender_id', user)
+          .isFilter('read_at', null)
+          .inFilter('id', ids)
+          .select('id');
+      if (!mounted) return;
+      final updated = rows.map((row) => row['id']).toSet();
+      if (updated.isNotEmpty) setState(() {
+        for (final message in _messages) {
+          if (updated.contains(message['id'])) message['read_at'] ??= time;
+        }
+      });
+    } catch (error) {
+      debugPrint('Could not mark visible messages as read: $error');
+    } finally {
+      _readingMessages.removeAll(ids);
+    }
+  }
+
+  Future<void> _fetchMessages() async {
     final myId = _supabase.auth.currentUser?.id;
     if (myId == null) return;
 
@@ -480,20 +544,12 @@ class _ChatScreenState extends State<ChatScreen> {
         _scrollToBottom();
       }
 
-      await _supabase
-          .from('messages')
-          .update({'read_at': DateTime.now().toIso8601String()})
-          .eq('conversation_id', widget.conversationId)
-          .neq('sender_id', myId)
-          .isFilter('read_at', null);
-
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   void _subscribeToRealtime() {
-    final myId = _supabase.auth.currentUser?.id;
 
     _subscription = _supabase
         .channel('public:messages:${widget.conversationId}')
@@ -521,12 +577,6 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (followLatest) _scrollToBottom();
               }
 
-              if (newMsg['sender_id'] != myId && newMsg['read_at'] == null) {
-                await _supabase
-                    .from('messages')
-                    .update({'read_at': DateTime.now().toIso8601String()})
-                    .eq('id', newMsg['id']);
-              }
             } else if (payload.eventType == PostgresChangeEvent.update) {
               final updated = payload.newRecord;
               setState(() {
@@ -1172,6 +1222,12 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final myId = _supabase.auth.currentUser?.id;
+    final unread = {
+      for (final message in _messages)
+        if (message['sender_id'] != myId && message['read_at'] == null)
+          message['id'].toString(),
+    };
+    _unreadMessageKeys.removeWhere((id, _) => !unread.contains(id));
 
     final visibleMessages = _search.isEmpty ? _messages : _messages.where(
       (m) => (m['message']?.toString().toLowerCase() ?? '')
@@ -1245,7 +1301,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 case 'search': setState(() => _searching = !_searching); break;
                 case 'theme': _chooseTheme(); break;
                 case 'media': _showSharedMedia(); break;
-                case 'refresh': _loadReactions(); _loadContact(); _fetchMessagesAndMarkRead(); break;
+                case 'refresh': _loadReactions(); _loadContact(); _fetchMessages(); break;
                 case 'clear': _clearChat(); break;
               }
             },
@@ -1276,7 +1332,14 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: Center(
+      body: _chatTheme.key == SpotmateChatTheme.defaultTheme.key
+          ? ChatSpaceBackdrop(night: true, child: _buildConversation(visibleMessages, myId))
+          : _buildConversation(visibleMessages, myId),
+    );
+  }
+
+  Widget _buildConversation(List<Map<String, dynamic>> visibleMessages, String? myId) {
+    return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
@@ -1341,10 +1404,19 @@ class _ChatScreenState extends State<ChatScreen> {
                           final time = DateTime.tryParse(msg['created_at'] ?? '')?.toLocal();
                           final formattedTime = time != null ? DateFormat('hh:mm a').format(time) : '';
 
+                          final unreadKey = !isMe && !isRead
+                              ? _unreadMessageKeys.putIfAbsent(messageId, () => GlobalKey())
+                              : null;
+                          if (unreadKey != null) _checkVisibleMessages();
                           return Align(
                             key: ValueKey(messageId),
                             alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                            child: MouseRegion(
+                            child: Column(
+                              key: unreadKey,
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                              children: [
+                              MouseRegion(
                               onEnter: (_) => setState(() => _hoveredMessageId = messageId),
                               onExit: (_) {
                                 if (_hoveredMessageId == messageId && mounted) {
@@ -1469,20 +1541,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                               color: isMe ? _chatTheme.outgoingText : _chatTheme.secondaryText),
                                             onPressed: () => _pickReaction(messageId),
                                           ),
-                                          if (isMe) ...[
+                                          if (isMe && !isRead) ...[
                                             const SizedBox(width: 5),
                                             Tooltip(
-                                              message: isRead ? 'Seen by recipient' : 'Sent · not seen yet',
-                                              child: Semantics(
-                                                label: isRead ? 'Message seen' : 'Message sent, not seen',
-                                                child: Icon(
-                                                  isRead ? Icons.visibility_rounded : Icons.check_rounded,
-                                                  size: 15,
-                                                  color: isRead
-                                                      ? const Color(0xFFB8F3DF)
-                                                      : _chatTheme.outgoingText.withOpacity(.72),
-                                                ),
-                                              ),
+                                              message: 'Sent · not seen yet',
+                                              child: Icon(Icons.check_rounded, size: 15,
+                                                color: _chatTheme.outgoingText.withOpacity(.72)),
                                             ),
                                           ],
                                         ],
@@ -1493,6 +1557,17 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                               ),
                             ),
+                            ),
+                              if (isMe && isRead)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 5, bottom: 7),
+                                  child: Tooltip(
+                                    message: 'Seen by recipient',
+                                    child: Icon(Icons.visibility_outlined, size: 14,
+                                      color: _chatTheme.secondaryText, semanticLabel: 'Message seen'),
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         },
@@ -1636,8 +1711,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
