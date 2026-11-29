@@ -451,7 +451,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                     decoration: BoxDecoration(gradient: RadialGradient(
                                       center: const Alignment(-.35, -.4),
                                       radius: 1.1, colors: p.gradientColors))),
-                                ))
+                                )
                               else DecoratedBox(decoration: BoxDecoration(
                                 gradient: RadialGradient(center: const Alignment(-.35, -.4),
                                   radius: 1.1, colors: p.gradientColors))),
