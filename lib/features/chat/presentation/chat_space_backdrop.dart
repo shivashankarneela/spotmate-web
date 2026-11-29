@@ -12,7 +12,7 @@ class ChatSpaceBackdrop extends StatelessWidget {
   Widget build(BuildContext context) => RepaintBoundary(
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Color(0xFF242753),
+        color: black ? const Color(0xFF000000) : const Color(0xFF1C2946),
         image: black ? null : const DecorationImage(image: AssetImage('assets/branding/orbit/nebula.webp'),
           fit: BoxFit.cover),
       ),
@@ -32,13 +32,14 @@ class _SpacePainter extends CustomPainter {
     final gradient = RadialGradient(
       center: const Alignment(.7, -.6),
       radius: 1.2,
+      // Translucent tint allows the nebula wallpaper to remain visible.
       colors: night
-          ? const [Color(0x9921284D), Color(0xEB101524)]
-          : const [Color(0xBBE1E5FC), Color(0xF0EFF0FF)],
+          ? const [Color(0x992C3F70), Color(0xB51C2743)]
+          : const [Color(0x99E1E5FC), Color(0xBBE4E8F5)],
     );
-    canvas.drawRect(bounds, black
-        ? (Paint()..color = const Color(0xFF000000))
-        : (Paint()..shader = gradient.createShader(bounds)));
+    if (!black) {
+      canvas.drawRect(bounds, Paint()..shader = gradient.createShader(bounds));
+    }
     final random = math.Random(71);
     final stars = Paint()..color = night ? const Color(0x65D9D1FF) : const Color(0x587B68B8);
     for (var i = 0; i < 110; i++) {
