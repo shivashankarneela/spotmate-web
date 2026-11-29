@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/room_presence.dart';
 import '../../../core/optional_column.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,6 +27,17 @@ class _CityChatViewState extends State<CityChatView> {
   Map<String, dynamic>? _room;
   bool _loading = true;
   bool _searchOpen = false;
+  String _cityQuery = '';
+  Map<String, dynamic>? _destination;
+  Future<List<Map<String, dynamic>>>? _destinationRooms;
+
+  void _selectDestination(Map<String, dynamic> city) {
+    setState(() {
+      _destination = city;
+      _destinationRooms = _client.from('hotspots').select('name,is_city_chat')
+        .eq('city_id', city['id']).order('is_city_chat', ascending: false).limit(3);
+    });
+  }
   String? _error;
   Future<void> _joinQueue = Future.value();
   int _request = 0;
@@ -46,7 +58,9 @@ class _CityChatViewState extends State<CityChatView> {
         _loading = false;
         _error = null;
       });
-
+      if (cities.isNotEmpty) {
+        _selectDestination(cities.where((city) => city['name'] == 'Hyderabad').firstOrNull ?? cities.first);
+      }
     } catch (_) {
       if (mounted) setState(() {
         _loading = false;
@@ -168,38 +182,92 @@ class _CityChatViewState extends State<CityChatView> {
         onSearch: _openSearch,
       );
     }
+    final destination = _destination;
+    final query = _cityQuery.trim().toLowerCase();
+    final matches = _cities.where((city) =>
+      '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
     return Scaffold(
-      appBar: AppBar(
-        title: TextButton.icon(
-          onPressed: _cities.isEmpty ? null : _pickRegion,
-          icon: const Icon(Icons.location_on_outlined), label: Text(region),
-        ),
-        actions: [IconButton(tooltip: 'Search', onPressed: _openSearch,
-          icon: const Icon(Icons.search))],
-      ),
-      body: Center(child: _loading ? const CircularProgressIndicator()
-          : _error != null ? TextButton(onPressed: () {
-              final city = _city;
-              if (city == null) {
-                _loadCities();
-              } else {
-                _enter(city);
-              }
-            }, child: Text(_error!))
-          : ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                Text('Choose your city', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
-                for (final city in _cities)
-                  ListTile(
-                    leading: const Icon(Icons.location_on_outlined),
-                    title: Text(city['name'].toString()),
-                    subtitle: Text(city['state'].toString()),
-                    onTap: () => _enter(city),
-                  ),
-              ],
-            )),
+      backgroundColor: const Color(0xFF101525),
+      body: SafeArea(child: LayoutBuilder(builder: (context, box) {
+        final wide = box.maxWidth >= 780;
+        final map = _CityOrbitMap(cities: _cities, selected: destination, onSelect: _selectDestination);
+        final details = Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF202737), borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFF9D8553)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(destination == null ? 'Choose a city' : '${destination['name']} · ${destination['state']}',
+              style: const TextStyle(color: Color(0xFFFFD881), fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            if (destination != null) FutureBuilder<List<Map<String, dynamic>>>(
+              future: _destinationRooms,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LinearProgressIndicator();
+                }
+                if (snapshot.hasError) return const Text('Rooms are temporarily unavailable.');
+                return Column(children: [
+                  for (final room in snapshot.data ?? <Map<String, dynamic>>[])
+                    Card(child: ListTile(
+                      leading: const Icon(Icons.forum_outlined, color: Color(0xFF83E5F0)),
+                      title: Text(room['name'].toString()),
+                      subtitle: Text(room['is_city_chat'] == true ? 'City chat' : 'Community room'),
+                    )),
+                ]);
+              },
+            ),
+            if (_error case final error?) Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(error, style: const TextStyle(color: Color(0xFFFFB6B6))),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD881), foregroundColor: const Color(0xFF171C2D),
+                minimumSize: const Size.fromHeight(48)),
+              onPressed: _loading ? null : destination == null ? _loadCities : () => _enter(destination),
+              icon: const Icon(Icons.arrow_downward),
+              label: Text(destination == null ? 'Reload cities' : 'Drop into ${destination['name']}'),
+            ),
+          ]),
+        );
+        return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180),
+          child: ListView(padding: const EdgeInsets.all(16), children: [
+            Row(children: [
+              const Text('Orbyx', style: TextStyle(color: Color(0xFFFFD881), fontSize: 30, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 16),
+              Expanded(child: TextField(
+                onChanged: (value) => setState(() => _cityQuery = value),
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) { if (matches.isNotEmpty) _selectDestination(matches.first); },
+                decoration: const InputDecoration(labelText: 'Search cities', prefixIcon: Icon(Icons.search)),
+              )),
+            ]),
+            if (query.isNotEmpty) Card(child: Column(children: [
+              if (matches.isEmpty) const ListTile(title: Text('No matching cities')),
+              for (final city in matches.take(6))
+                ListTile(title: Text(city['name'].toString()), subtitle: Text(city['state'].toString()),
+                  selected: city == destination, onTap: () {
+                    _selectDestination(city);
+                    setState(() => _cityQuery = '');
+                    FocusScope.of(context).unfocus();
+                  }),
+            ])),
+            if (_loading) const LinearProgressIndicator(),
+            const SizedBox(height: 12),
+            if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(flex: 3, child: SizedBox(height: 600, child: map)),
+              const SizedBox(width: 22),
+              Expanded(flex: 2, child: details),
+            ]) else ...[
+              SizedBox(height: math.max(330.0, math.min(box.maxWidth, 530.0)), child: map),
+              details,
+            ],
+          ]),
+        ));
+      })),
     );
   }
 }
@@ -384,4 +452,99 @@ class _ExploreSearchState extends State<_ExploreSearch> {
       )),
     );
   }
+}
+
+class _CityOrbitMap extends StatelessWidget {
+  const _CityOrbitMap({required this.cities, required this.selected, required this.onSelect});
+  final List<Map<String, dynamic>> cities;
+  final Map<String, dynamic>? selected;
+  final ValueChanged<Map<String, dynamic>> onSelect;
+
+  static const points = <String, Offset>{
+    'new delhi': Offset(.38,.26), 'delhi': Offset(.38,.26), 'jaipur': Offset(.29,.34),
+    'mumbai': Offset(.22,.53), 'pune': Offset(.30,.59), 'hyderabad': Offset(.47,.62),
+    'bengaluru': Offset(.37,.76), 'bangalore': Offset(.37,.76),
+    'chennai': Offset(.49,.80), 'kochi': Offset(.31,.87), 'kolkata': Offset(.74,.45),
+    'ahmedabad': Offset(.19,.41), 'lucknow': Offset(.53,.35),
+    'visakhapatnam': Offset(.59,.56), 'warangal': Offset(.53,.60),
+  };
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    final pins = {
+      for (final city in cities)
+        if (points[city['name'].toString().toLowerCase()] case final point?) point: city,
+    };
+    final focus = points[selected?['name'].toString().toLowerCase()] ?? const Offset(.47,.62);
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned.fill(child: CustomPaint(painter: _OrbitMapPainter(focus, pins.keys.toList()))),
+      for (final entry in pins.entries)
+        Positioned(
+          left: entry.key.dx * box.maxWidth - 21,
+          top: entry.key.dy * box.maxHeight - 21,
+          child: IconButton(
+            tooltip: entry.value['name'].toString(),
+            isSelected: entry.value == selected,
+            icon: const Icon(Icons.circle, size: 11, color: Color(0xFF83E5F0)),
+            selectedIcon: const Icon(Icons.adjust, size: 28, color: Color(0xFFFFD881)),
+            onPressed: () => onSelect(entry.value),
+          ),
+        ),
+      if (selected != null)
+        Positioned(
+          left: (focus.dx * box.maxWidth - 50).clamp(6, box.maxWidth - 120).toDouble(),
+          top: focus.dy * box.maxHeight + 23,
+          child: IgnorePointer(child: Text(selected!['name'].toString(),
+            style: const TextStyle(color: Color(0xFFFFD881), fontSize: 17,
+              fontWeight: FontWeight.bold, shadows: [Shadow(blurRadius: 12, color: Color(0xFFFFBD52))]))),
+        ),
+    ]);
+  });
+}
+
+class _OrbitMapPainter extends CustomPainter {
+  const _OrbitMapPainter(this.focus, this.pins);
+  final Offset focus;
+  final List<Offset> pins;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset scale(Offset point) => Offset(point.dx * size.width, point.dy * size.height);
+    const outline = [
+      Offset(.30,.04), Offset(.40,.07), Offset(.43,.19), Offset(.52,.28), Offset(.61,.32),
+      Offset(.67,.39), Offset(.75,.37), Offset(.86,.33), Offset(.94,.38), Offset(.86,.45),
+      Offset(.78,.43), Offset(.72,.50), Offset(.65,.53), Offset(.54,.66), Offset(.49,.78),
+      Offset(.42,.91), Offset(.36,.96), Offset(.31,.88), Offset(.25,.77), Offset(.19,.65),
+      Offset(.15,.53), Offset(.07,.50), Offset(.10,.40), Offset(.19,.35), Offset(.24,.25),
+      Offset(.29,.18), Offset(.27,.10),
+    ];
+    final path = Path()..addPolygon(outline.map(scale).toList(), true);
+    canvas.drawPath(path, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF354763), Color(0xFF192335), Color(0xFF121A2D)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()..color = const Color(0xFF4A607B)
+      ..style = PaintingStyle.stroke..strokeWidth = 1.4);
+    final random = math.Random(41);
+    for (var i = 0; i < 220; i++) {
+      final point = Offset(random.nextDouble() * size.width, random.nextDouble() * size.height);
+      final onLand = path.contains(point);
+      canvas.drawCircle(point, onLand ? 1.25 : .65, Paint()
+        ..color = onLand ? (i.isEven ? const Color(0xCCFFDC8C) : const Color(0xBB71D5EE))
+          : const Color(0x448EA2C1));
+    }
+    final origin = scale(focus);
+    for (final pin in pins.where((pin) => pin != focus)) {
+      final end = scale(pin);
+      final arc = Path()..moveTo(origin.dx, origin.dy)
+        ..quadraticBezierTo((origin.dx + end.dx) / 2, math.min(origin.dy, end.dy) - 48, end.dx, end.dy);
+      canvas.drawPath(arc, Paint()..color = const Color(0x9984D9EE)
+        ..style = PaintingStyle.stroke..strokeWidth = 1.1);
+    }
+    canvas.drawCircle(origin, 22, Paint()..color = const Color(0x55FFD881)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
+  }
+
+  @override
+  bool shouldRepaint(covariant _OrbitMapPainter old) => old.focus != focus || old.pins != pins;
 }
