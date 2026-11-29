@@ -152,7 +152,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFFFFF8F8),
+              backgroundColor: const Color(0xFF0D0D19),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Text(
                 'Challenge a player',
@@ -213,7 +213,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF746B74),
+                      color: Color(0xFFC5BAD7),
                     ),
                   ),
                 ],
@@ -265,15 +265,15 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F8),
+      backgroundColor: const Color(0xFF0D0D19),
       appBar: AppBar(
         leading: const BackButton(),
-        backgroundColor: const Color(0xFFFFF8F8),
+        backgroundColor: const Color(0xFF0D0D19),
         elevation: 0,
         title: const Text(
           'Games Arena',
           style: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
             fontWeight: FontWeight.w800,
             fontSize: 20,
           ),
@@ -286,7 +286,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
               icon: const Icon(Icons.person_search_rounded, size: 18),
               label: const Text('Challenge by ID'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF392733),
+                foregroundColor: const Color(0xFFF4EEFF),
                 side: const BorderSide(color: Color(0xFFD5E6DB)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               ),
@@ -364,7 +364,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF746B74),
+                  color: Color(0xFFC5BAD7),
                 ),
               ),
               const SizedBox(height: 12),

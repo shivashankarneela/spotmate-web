@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/room_presence.dart';
 import '../../../core/optional_column.dart';
 import 'dart:async';
@@ -58,6 +59,16 @@ class _CityChatViewState extends State<CityChatView> {
     }
   }
 
+  Future<void> _rememberOrbit(Map<String, dynamic> city) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('orbyx_orbit_city', city['name'].toString());
+      await preferences.setString('orbyx_orbit_state', city['state'].toString());
+    } catch (_) {
+      // Local preference storage may be unavailable in private browsing.
+    }
+  }
+
   Future<void> _enter(Map<String, dynamic> city) {
     final request = ++_request;
     setState(() {
@@ -75,10 +86,13 @@ class _CityChatViewState extends State<CityChatView> {
         if (!mounted || request != _request) return;
         if (room == null) throw StateError('No city chat available');
         await _client.rpc('join_hotspot_room', params: {'p_hotspot_id': room['id']});
-        if (mounted && request == _request) setState(() {
-          _room = room;
-          _loading = false;
-        });
+        if (mounted && request == _request) {
+          setState(() {
+            _room = room;
+            _loading = false;
+          });
+          unawaited(_rememberOrbit(city));
+        }
       } catch (_) {
         if (mounted && request == _request) setState(() {
           _loading = false;

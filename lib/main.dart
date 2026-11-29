@@ -52,45 +52,45 @@ class SpotmateApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFAD3C62),
-          brightness: Brightness.light,
+          seedColor: const Color(0xFFBBA4FF),
+          brightness: Brightness.dark,
         ),
         useMaterial3: true,
-        splashColor: const Color(0x22C95B81),
-        highlightColor: const Color(0x14AD3C62),
-        primaryColor: const Color(0xFFA8325C),
-        canvasColor: const Color(0xFFFFF8F8),
+        splashColor: const Color(0x229D7DF9),
+        highlightColor: const Color(0x149D7DF9),
+        primaryColor: const Color(0xFF7654BD),
+        canvasColor: const Color(0xFF0D0D19),
         dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFFFFFBFA),
+          backgroundColor: const Color(0xFF19192A),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFFFFFBFA),
-          modalBackgroundColor: Color(0xFFFFFBFA),
+          backgroundColor: Color(0xFF19192A),
+          modalBackgroundColor: Color(0xFF19192A),
           showDragHandle: true,
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: const Color(0xFFFFF1F4),
-          selectedColor: const Color(0xFFF6D4DF),
-          labelStyle: const TextStyle(color: Color(0xFF392733)),
-          side: const BorderSide(color: Color(0xFFEACAD5)),
+          backgroundColor: const Color(0xFF222239),
+          selectedColor: const Color(0xFF353050),
+          labelStyle: const TextStyle(color: Color(0xFFF4EEFF)),
+          side: const BorderSide(color: Color(0xFF48415C)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         navigationBarTheme: const NavigationBarThemeData(
-          backgroundColor: Color(0xFFFFFBFA),
-          indicatorColor: Color(0xFFF6D4DF),
+          backgroundColor: Color(0xFF19192A),
+          indicatorColor: Color(0xFF353050),
         ),
         tabBarTheme: const TabBarThemeData(
-          labelColor: Color(0xFFA8325C),
-          unselectedLabelColor: Color(0xFF786D77),
-          indicatorColor: Color(0xFFA8325C),
-          dividerColor: Color(0xFFF1DCE4),
+          labelColor: Color(0xFFC6ADFF),
+          unselectedLabelColor: Color(0xFFC0B6D7),
+          indicatorColor: Color(0xFF7654BD),
+          dividerColor: Color(0xFF353149),
         ),
 
-        // Orbyx Raspberry Blush design system: muted berry, soft rose, mint accents.
+        // Orbyx space palette for application surfaces and controls.
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFA8325C),
+            backgroundColor: const Color(0xFF7654BD),
             foregroundColor: Colors.white,
             minimumSize: const Size(0, 46),
             shape: RoundedRectangleBorder(
@@ -100,7 +100,7 @@ class SpotmateApp extends StatelessWidget {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFA8325C),
+            backgroundColor: const Color(0xFF7654BD),
             foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
@@ -110,83 +110,83 @@ class SpotmateApp extends StatelessWidget {
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
-            foregroundColor: const Color(0xFFA8325C),
+            foregroundColor: const Color(0xFFC6ADFF),
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Color(0xFFA8325C),
+          backgroundColor: Color(0xFF7654BD),
           foregroundColor: Colors.white,
         ),
-        dividerColor: const Color(0xFFF1DCE4),
-        iconTheme: const IconThemeData(color: Color(0xFFA8325C)),
-        scaffoldBackgroundColor: const Color(0xFFFFF8F8),
+        dividerColor: const Color(0xFF353149),
+        iconTheme: const IconThemeData(color: Color(0xFFC6ADFF)),
+        scaffoldBackgroundColor: const Color(0xFF0D0D19),
         cardTheme: CardThemeData(
-          color: Colors.white,
+          color: const Color(0xFF19192A),
           elevation: 0,
           shadowColor: const Color(0x16000000),
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(20)),
-            side: BorderSide(color: Color(0xFFF1DCE4)),
+            side: BorderSide(color: Color(0xFF353149)),
           ),
         ),
         textTheme: const TextTheme(
           headlineLarge: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
             fontWeight: FontWeight.w700,
           ),
           headlineMedium: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
             fontWeight: FontWeight.w700,
           ),
           titleLarge: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
             fontWeight: FontWeight.w700,
           ),
           titleMedium: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
             fontWeight: FontWeight.w600,
           ),
           bodyLarge: TextStyle(
-            color: Color(0xFF392733),
+            color: Color(0xFFF4EEFF),
           ),
           bodyMedium: TextStyle(
-            color: Color(0xFF746B74),
+            color: Color(0xFFC5BAD7),
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFFFF8F8),
-          foregroundColor: Color(0xFF392733),
+          backgroundColor: Color(0xFF0D0D19),
+          foregroundColor: Color(0xFFF4EEFF),
           elevation: 0,
           centerTitle: false,
         ),
         inputDecorationTheme: const InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: Color(0xFF19192A),
           contentPadding: EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFFF1DCE4)),
+            borderSide: BorderSide(color: Color(0xFF353149)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
-            borderSide: BorderSide(color: Color(0xFFF1DCE4)),
+            borderSide: BorderSide(color: Color(0xFF353149)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(14)),
             borderSide: BorderSide(
-              color: Color(0xFFA8325C),
+              color: Color(0xFF7654BD),
               width: 1.5,
             ),
           ),
         ),
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-          backgroundColor: Colors.white,
-          selectedItemColor: Color(0xFFA8325C),
-          unselectedItemColor: Color(0xFF8C8089),
+          backgroundColor: Color(0xFF151525),
+          selectedItemColor: Color(0xFFC6ADFF),
+          unselectedItemColor: Color(0xFFBDB3D4),
           selectedLabelStyle: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 12,

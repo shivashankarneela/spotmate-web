@@ -3,19 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class ChatSpaceBackdrop extends StatelessWidget {
-  const ChatSpaceBackdrop({super.key, required this.night, this.child});
+  const ChatSpaceBackdrop({super.key, required this.night, this.black = false, this.child});
   final bool night;
+  final bool black;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(painter: _SpacePainter(night), child: child),
+    child: CustomPaint(painter: _SpacePainter(night, black), child: child),
   );
 }
 
 class _SpacePainter extends CustomPainter {
-  const _SpacePainter(this.night);
+  const _SpacePainter(this.night, this.black);
   final bool night;
+  final bool black;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -27,7 +29,8 @@ class _SpacePainter extends CustomPainter {
           ? const [Color(0xFF29234C), Color(0xFF10162B)]
           : const [Color(0xFFE4E2F9), Color(0xFFF6F3FC)],
     );
-    canvas.drawRect(bounds, Paint()..shader = gradient.createShader(bounds));
+    canvas.drawRect(bounds, black ? (Paint()..color = const Color(0xFF050509))
+      : (Paint()..shader = gradient.createShader(bounds)));
     final random = math.Random(71);
     final stars = Paint()..color = night ? const Color(0x65D9D1FF) : const Color(0x587B68B8);
     for (var i = 0; i < 110; i++) {
@@ -37,5 +40,5 @@ class _SpacePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SpacePainter oldDelegate) => oldDelegate.night != night;
+  bool shouldRepaint(_SpacePainter oldDelegate) => oldDelegate.night != night || oldDelegate.black != black;
 }

@@ -355,10 +355,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     )['name'];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F8),
+      backgroundColor: const Color(0xFF0D0D19),
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit profile' : 'Account'),
-        backgroundColor: const Color(0xFFFFF8F8),
+        backgroundColor: const Color(0xFF0D0D19),
         actions: [
           if (!_isEditing && widget.notificationsAction != null) widget.notificationsAction!,
           if (!_isEditing)
@@ -446,7 +446,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             Card(
               margin: EdgeInsets.zero,
               elevation: 0,
-              color: Colors.white,
+              color: theme.colorScheme.surfaceContainer,
               child: Padding(padding: const EdgeInsets.all(16), child: const AccountPhotoStrip()),
             ),
             if (!_isEditing) const EmailVerificationTile(),
@@ -538,7 +538,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               const FriendsPreview(),
               const SizedBox(height: 16),
               Card(
-                color: const Color(0xFF392733),
+                color: const Color(0xFFF4EEFF),
                 shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
                 child: Padding(
                   padding:const EdgeInsets.all(18),

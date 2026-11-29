@@ -584,7 +584,7 @@ class _HomeScreenState extends State<HomeScreen> {
             currentIndex: _currentIndex,
             onTap: _selectTab,
             type: BottomNavigationBarType.fixed,
-            selectedItemColor: const Color(0xFFA8325C),
+            selectedItemColor: const Color(0xFFC6ADFF),
             unselectedItemColor: Colors.grey,
             items: [
               BottomNavigationBarItem(

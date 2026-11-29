@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/chat_space_backdrop.dart';
 import '../../onboarding/presentation/orbyx_space_onboarding_screen.dart';
 import 'orbyx_launch_video.dart';
@@ -28,18 +29,97 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isResetEmailSending = false;
   bool _usingSound = false;
   final _score = AudioPlayer();
+  bool _switchingSound = false;
+  Timer? _activityRefresh;
+  String? _orbitState;
+  String? _orbitCity;
+  int? _activePeople;
+  int? _activePods;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadOrbitSelection());
+    _activityRefresh = Timer.periodic(const Duration(seconds: 30), (_) => _refreshActivity());
+  }
+
+  Future<void> _loadOrbitSelection() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _orbitState = preferences.getString('orbyx_orbit_state');
+      _orbitCity = preferences.getString('orbyx_orbit_city');
+    });
+    await _refreshActivity();
+  }
+
+  Future<void> _refreshActivity() async {
+    final city = _orbitCity;
+    final state = _orbitState;
+    try {
+      final data = await _supabase.rpc('orbyx_orbit_activity',
+        params: {'p_state': state, 'p_city': city}).single();
+      if (!mounted || city != _orbitCity || state != _orbitState) return;
+      setState(() {
+        _activePeople = city == null ? null : (data['active_people'] as num?)?.toInt();
+        _activePods = (data['active_music_pods'] as num?)?.toInt();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _activePeople = null;
+        _activePods = null;
+      });
+    }
+  }
+
+  Future<void> _saveOrbit(String state, String city) async {
+    setState(() {
+      _orbitState = state;
+      _orbitCity = city;
+      _activePeople = null;
+    });
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('orbyx_orbit_state', state);
+      await preferences.setString('orbyx_orbit_city', city);
+    } catch (_) {
+      // Signup can continue without local preferences.
+    }
+    if (mounted) unawaited(_refreshActivity());
+  }
+
+  Future<void> _playScore() async {
+    await _score.setReleaseMode(ReleaseMode.loop);
+    final track = _isSignUp ? 'signup.mp3' : 'ambient.mp3';
+    await _score.play(AssetSource('branding/orbit/$track'), volume: .6);
+  }
+
+  Future<void> _switchMode() async {
+    setState(() => _isSignUp = !_isSignUp);
+    if (!_usingSound) return;
+    try {
+      await _score.stop();
+      await _playScore();
+    } catch (_) {
+      if (mounted) setState(() => _usingSound = false);
+    }
+  }
 
   Future<void> _toggleScore() async {
+    if (_switchingSound) return;
+    setState(() => _switchingSound = true);
     try {
       if (_usingSound) {
         await _score.stop();
       } else {
-        await _score.setReleaseMode(ReleaseMode.loop);
-        await _score.play(AssetSource('branding/orbit/ambient.mp3'), volume: .6);
+        await _playScore();
       }
       if (mounted) setState(() => _usingSound = !_usingSound);
     } catch (_) {
       if (mounted) _showMessage('Audio is unavailable on this device.');
+    } finally {
+      if (mounted) setState(() => _switchingSound = false);
     }
   }
 
@@ -116,6 +196,8 @@ class _AuthScreenState extends State<AuthScreen> {
         if (_usingSound) await _score.pause();
         final destination = await _spaceJourney();
         if (!mounted || destination == null) return;
+        await _saveOrbit(destination.state, destination.city);
+        if (!mounted) return;
         final result = await _supabase.auth.signUp(
           email: email, password: password, data: {
             'name': name,
@@ -144,7 +226,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         if (signingUp && _usingSound) {
-          try { await _score.resume(); } catch (_) {}
+          try { await _playScore(); } catch (_) {}
         }
       }
     }
@@ -229,6 +311,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
+    _activityRefresh?.cancel();
     unawaited(_score.dispose());
     super.dispose();
   }
@@ -253,28 +336,45 @@ class _AuthScreenState extends State<AuthScreen> {
     );
     return Theme(data: dark, child: Scaffold(
       backgroundColor: const Color(0xFF0A0910),
-      body: ChatSpaceBackdrop(night: true, child: SafeArea(
+      body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
-          final brand = ClipRRect(
-            borderRadius: BorderRadius.circular(30),
-            child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
-              semanticLabel: 'Orbyx. Find people in your orbit.',
-              fit: BoxFit.contain, filterQuality: FilterQuality.high),
-          );
+          final city = _orbitCity;
+          final people = _activePeople;
+          final region = city == null ? null : [city, if (_orbitState case final state?) state].join(', ');
+          final pods = _activePods;
+          final brand = Column(mainAxisSize: MainAxisSize.min, children: [
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => const RadialGradient(
+                radius: .78,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, .63, 1],
+              ).createShader(bounds),
+              child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
+                semanticLabel: 'Orbyx. Find people in your orbit.',
+                fit: BoxFit.contain, filterQuality: FilterQuality.high),
+            ),
+            Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
+              Chip(
+                avatar: const Icon(Icons.location_on_outlined, size: 18),
+                label: Text(region == null ? 'Choose your region during signup'
+                    : people == null ? region : '$region · $people active'),
+              ),
+              Chip(
+                avatar: const Icon(Icons.graphic_eq, size: 18),
+                label: Text(pods == null ? 'Live Music Pods' : 'Live Music Pods · $pods active'),
+              ),
+              const Chip(
+                avatar: Icon(Icons.sports_esports_outlined, size: 18),
+                label: Text('Games Arena'),
+              ),
+            ]),
+          ]);
           final form = ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Container(
               padding: EdgeInsets.all(desktop ? 34 : 24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                  colors: [Color(0xED282938), Color(0xF0161622)],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFF56576A)),
-                boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 36, offset: Offset(0, 12))],
-              ),
               child: AutofillGroup(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -331,7 +431,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: const Text('Continue with Google'),
                     ),
                   TextButton(
-                    onPressed: _isLoading ? null : () => setState(() => _isSignUp = !_isSignUp),
+                    onPressed: _isLoading || _switchingSound ? null : _switchMode,
                     child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'),
                   ),
                 ],
@@ -359,7 +459,7 @@ class _AuthScreenState extends State<AuthScreen> {
             Positioned(top: 8, right: 12, child: IconButton(
               color: gold,
               tooltip: _usingSound ? 'Mute space score' : 'Play space score',
-              onPressed: _isLoading ? null : _toggleScore,
+              onPressed: _isLoading || _switchingSound ? null : _toggleScore,
               icon: Icon(_usingSound ? Icons.volume_up_outlined : Icons.volume_off_outlined),
             )),
           ]);

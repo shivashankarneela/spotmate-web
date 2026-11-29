@@ -149,19 +149,19 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8F3),
+      backgroundColor: const Color(0xFF101222),
       appBar: AppBar(
         leading: const BackButton(),
-        backgroundColor: const Color(0xFFFAF8F3),
+        backgroundColor: const Color(0xFF101222),
         elevation: 0,
         title: Text(
           widget.isTv ? 'Live TV Rooms' : 'Music Room',
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800),
+          style: TextStyle(color: Color(0xFF251D42), fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
             onPressed: _loadRooms,
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF0F172A)),
+            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF251D42)),
           ),
         ],
       ),
@@ -230,7 +230,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
               children: [
                 const Text(
                   'Free rooms',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF0F172A)),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF251D42)),
                 ),
                 TextButton.icon(
                   onPressed: _startNewFreeRoom,
@@ -249,7 +249,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: const Color(0xFF19192C),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
@@ -263,7 +263,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                     const Text(
                       'Start a fresh 30-minute Free room for up to 5 random listeners.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 12.5, color: Color(0xFFA4A7C3)),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
@@ -284,7 +284,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFF19192C),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
@@ -303,7 +303,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                             const SizedBox(height: 3),
                             Text(
                               '${room.memberCount}/5 Seats • ${minsLeft}m left',
-                              style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                              style: const TextStyle(fontSize: 12.5, color: Color(0xFFA4A7C3)),
                             ),
                           ],
                         ),
@@ -334,7 +334,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: const Color(0xFF19192C),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
@@ -358,7 +358,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
           const SizedBox(height: 20),
           const Text(
             'Join by Room Code',
-            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0F172A)),
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF251D42)),
           ),
           const SizedBox(height: 8),
           Row(
@@ -380,7 +380,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
               ElevatedButton(
                 onPressed: _joinByCode,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A),
+                  backgroundColor: const Color(0xFF251D42),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -421,7 +421,7 @@ class _TabPill extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 13.5,
-            color: selected ? const Color(0xFF0F172A) : const Color(0xFF475569),
+            color: selected ? const Color(0xFF251D42) : const Color(0xFF475569),
           ),
         ),
       ),
