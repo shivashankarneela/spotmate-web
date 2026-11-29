@@ -30,7 +30,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _isResetEmailSending = false;
-  bool _usingSound = false;
+  bool _usingSound = true;
   final _score = AudioPlayer();
   bool _switchingSound = false;
   Timer? _activityRefresh;
@@ -43,18 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void initState() {
     super.initState();
     unawaited(_loadOrbitSelection());
-    unawaited(_checkTrustedDevice());
     _activityRefresh = Timer.periodic(const Duration(seconds: 30), (_) => _refreshActivity());
-  }
-
-  Future<void> _checkTrustedDevice() async {
-    try {
-      final trusted = await OrbyxPassKey.hasTrustedDevice();
-      if (mounted && !trusted) setState(() => _recovery = true);
-    } catch (_) {
-      // Password recovery remains available when device storage is unavailable.
-      if (mounted) setState(() => _recovery = true);
-    }
   }
 
   Future<void> _loadOrbitSelection() async {
@@ -116,7 +105,9 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       if (_usingSound) await _score.pause();
       if (!mounted) return;
-      if (_usingSound) unawaited(_playScore());
+      if (_usingSound) {
+        try { await _playScore(); } catch (_) { /* Browser playback permissions vary. */ }
+      }
       final destination = await Navigator.of(context).push<({String state,String city})>(
         MaterialPageRoute(builder: (route) => OrbyxSpaceDescentV2(
           jetSound: JetSoundHook()..isMuted = !_usingSound,
@@ -333,24 +324,21 @@ class _AuthScreenState extends State<AuthScreen> {
           final region = city == null ? null : [city, if (_orbitState case final state?) state].join(', ');
           final pods = _activePods;
           final brand = Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox.square(
-              dimension: desktop ? 280 : 174,
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (bounds) => const RadialGradient(
-                  colors: [Colors.white, Colors.white, Colors.transparent],
-                  stops: [0, .94, 1],
-                ).createShader(bounds),
-                child: Image.asset('assets/branding/orbit/india-globe.webp',
-                  semanticLabel: 'Earth centered on India',
-                  fit: BoxFit.cover, filterQuality: FilterQuality.high),
-              ),
-            ),
-            const Text('Orbyx', style: TextStyle(
-              color: Color(0xFFFFD679), fontSize: 48, fontWeight: FontWeight.w800,
-              letterSpacing: -2,
+            SizedBox(width: desktop ? 540 : 360, child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, .72, .95],
+              ).createShader(rect),
+              child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
+                semanticLabel: 'Orbyx with a luminous orbit and pink and blue planets',
+                fit: BoxFit.contain, filterQuality: FilterQuality.high),
             )),
-            const Text('Find people in your orbit.'),
+            const Text('Meet people who match your energy.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFF3F5FC),
+                fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
             Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
               Chip(
@@ -383,12 +371,21 @@ class _AuthScreenState extends State<AuthScreen> {
                     inputFormatters:[FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                     onSubmitted: (_) => _handlePasswordSubmit(),
                     decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
+                  if (!_recovery) TextButton(
+                    onPressed: _isLoading ? null : () => setState(() => _recovery = true),
+                    child: const Text('Use User ID and password instead'),
+                  ),
                   if (!_recovery) const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text('After 3 incorrect attempts, sign in using your User ID and password.',
                       style: TextStyle(fontSize: 12, color: Colors.white70)),
                   ),
                   if (_recovery) ...[
+                    TextButton.icon(
+                      onPressed: _isLoading ? null : () => setState(() => _recovery = false),
+                      icon: const Icon(Icons.key_outlined),
+                      label: const Text('Back to PASS KEY'),
+                    ),
                     TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(labelText: 'User ID, username, or email')),
                     const SizedBox(height:14),
