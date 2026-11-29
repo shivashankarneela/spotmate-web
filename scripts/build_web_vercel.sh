@@ -16,7 +16,12 @@ flutter pub get
 python3 scripts/install_space100_art.py
 # Install user-uploaded illustrated avatar posture batches as Flutter assets.
 python3 scripts/install_avatar_actions.py
-flutter build web --release \
+backend_flags=()
+if [[ "${VERCEL_ENV:-}" == preview && "${VERCEL_GIT_COMMIT_REF:-}" == orbyx/descent-pass-key ]]; then
+  backend_flags+=(--dart-define=SUPABASE_URL=https://psifvzftfnfhsvjlskte.supabase.co)
+  backend_flags+=(--dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ShFAURZ3zxK20uIqf1SxAg_QTG63Du3)
+fi
+flutter build web --release "${backend_flags[@]}" \
   --dart-define="GOOGLE_OAUTH_ENABLED=${GOOGLE_OAUTH_ENABLED:-false}" \
   --dart-define="TENOR_API_KEY=${TENOR_API_KEY:-}" \
   --dart-define="GIPHY_API_KEY=${GIPHY_API_KEY:-}"

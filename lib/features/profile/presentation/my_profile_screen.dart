@@ -1,3 +1,4 @@
+import 'package:spotmate/core/orbyx_pass_key.dart';
 import 'email_verification_tile.dart';
 import 'my_photos_screen.dart';
 import 'package:spotmate/core/account_validation.dart';
@@ -97,7 +98,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     if (_accountBusy) return;
     final action = await showModalBottomSheet<String>(context: context,showDragHandle:true,
       builder:(sheet)=>SafeArea(child:ListView(shrinkWrap:true,children:[
-        const ListTile(title: Text('Settings')),
+        const ListTile(title: Text('Manage your account')),
+        const _PassKeyTile(),
         for(final label in ['Blocked users','Change password','Delete account'])
           ListTile(title:Text(label),onTap:()=>Navigator.pop(sheet,label)),
       ])));
@@ -708,3 +710,30 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
 
 
+
+class _PassKeyTile extends StatefulWidget {
+  const _PassKeyTile();
+  @override
+  State<_PassKeyTile> createState() => _PassKeyTileState();
+}
+class _PassKeyTileState extends State<_PassKeyTile> {
+  String? keyValue;
+  bool busy = false;
+  Future<void> toggle() async {
+    if (keyValue != null) { setState(() => keyValue = null); return; }
+    setState(() => busy = true);
+    try {
+      final value = await Supabase.instance.client.rpc('my_orbyx_key');
+      if (value is! String || value.length != 6) throw StateError('Unavailable');
+      await OrbyxPassKey.enroll();
+      if (mounted) setState(() => keyValue = value);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not load your PASS KEY. Try again.')));
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+  @override
+  Widget build(BuildContext context) => ListTile(title: const Text('PASS KEY'),
+    subtitle: Text(keyValue ?? '••••••'), trailing: IconButton(onPressed: busy ? null : toggle,
+      tooltip: keyValue == null ? 'Reveal PASS KEY and trust this device' : 'Hide PASS KEY',
+      icon: Icon(keyValue == null ? Icons.visibility_outlined : Icons.visibility_off_outlined)));
+}

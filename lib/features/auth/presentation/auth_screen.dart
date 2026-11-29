@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
+import 'package:spotmate/core/orbyx_pass_key.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,9 +23,11 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _nameController = TextEditingController();
+  final _pinController = TextEditingController();
   final _supabase = Supabase.instance.client;
   bool _isSignUp = false;
+  bool _recovery = false;
+  int _misses = 0;
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _isResetEmailSending = false;
@@ -96,13 +100,42 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _switchMode() async {
-    setState(() => _isSignUp = !_isSignUp);
-    if (!_usingSound) return;
+    if (_isLoading) return;
+    widget.onSignupInProgress(true);
+    setState(() { _isLoading = true; _isSignUp = true; });
     try {
-      await _score.stop();
-      await _playScore();
+      if (_usingSound) await _score.pause();
+      if (!mounted) return;
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        await Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => OrbyxLaunchVideo(sound: _usingSound)));
+      }
+      if (!mounted) return;
+      if (_usingSound) unawaited(_playScore());
+      final destination = await Navigator.of(context).push<({String state,String city})>(
+        MaterialPageRoute(builder: (route) => OrbyxSpaceDescentV2(
+          onAuthorizedLanding: (state,city,_) => Navigator.pop(route,(state:state,city:city)))));
+      if (!mounted || destination == null) return;
+      await _saveOrbit(destination.state,destination.city);
+      if (_supabase.auth.currentSession != null) {
+        await OrbyxPassKey.enroll();
+        final key = await _supabase.rpc('my_orbyx_key');
+        if (mounted && key is String) {
+          await showDialog<void>(context: context, builder: (d) => AlertDialog(
+            title: const Text('Your PASS KEY'), content: Text('$key\n\nFind it again under Account → Manage your account.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Continue'))]));
+        }
+      } else if (mounted) {
+        setState(() => _recovery = true);
+      }
     } catch (_) {
-      if (mounted) setState(() => _usingSound = false);
+      if (mounted) _showMessage('The journey was interrupted. Open Manage your account to set up your key after signing in.');
+    } finally {
+      if (mounted) {
+        setState(() { _isSignUp = false; _isLoading = false; });
+        if (_usingSound) { try { await _playScore(); } catch (_) {} }
+        widget.onSignupInProgress(false);
+      }
     }
   }
 
@@ -123,112 +156,34 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
-  Future<({String state, String city})?> _spaceJourney() async {
-    var regions = <String, List<String>>{};
-    try {
-      final rows = await _supabase.from('cities').select('state,name')
-          .eq('is_active', true).order('state').order('name')
-          .timeout(const Duration(seconds: 4));
-      for (final row in rows) {
-        final state = row['state']?.toString();
-        final city = row['name']?.toString();
-        if (state != null && city != null) {
-          regions.putIfAbsent(state, () => []).add(city);
-        }
-      }
-    } catch (_) {
-      // Public city reads may be gated until the first sign-in.
-    }
-    if (regions.isEmpty) regions = {
-      'Telangana': ['Hyderabad', 'Warangal'],
-      'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada'],
-      'Delhi': ['New Delhi'],
-      'Gujarat': ['Ahmedabad'],
-      'Karnataka': ['Bengaluru'],
-      'Kerala': ['Kochi'],
-      'Maharashtra': ['Mumbai', 'Pune'],
-      'Rajasthan': ['Jaipur'],
-      'Tamil Nadu': ['Chennai', 'Coimbatore'],
-      'Uttar Pradesh': ['Lucknow'],
-      'West Bengal': ['Kolkata'],
-    };
-    if (!mounted) return null;
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      await Navigator.of(context).push<void>(MaterialPageRoute(
-        builder: (_) => OrbyxLaunchVideo(sound: _usingSound),
-      ));
-    }
-    if (!mounted) return null;
-    return Navigator.of(context).push<({String state, String city})>(MaterialPageRoute(
-      builder: (route) => OrbyxSpaceOnboardingScreen(
-        regions: regions,
-        onLandingComplete: (state, city) => Navigator.pop(route, (state: state, city: city)),
-      ),
-    ));
-  }
-
   bool _isValidEmail(String email) =>
       RegExp(r'^[^ @]+@[^ @]+[.][^ @]+$').hasMatch(email);
 
   Future<void> _handlePasswordSubmit() async {
     if (_isLoading) return;
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final name = _nameController.text.trim();
-
-    if (!_isValidEmail(email)) {
-      _showMessage('Enter a valid email address.');
-      return;
-    }
-    if (_isSignUp && !isStrongPassword(password)) {
-      _showMessage(passwordRequirements);
-      return;
-    }
-    if (_isSignUp && name.isEmpty) {
-      _showMessage('Please enter your name.');
-      return;
-    }
-    final signingUp = _isSignUp;
-    if (signingUp) widget.onSignupInProgress(true);
+    final handle = _emailController.text.trim();
+    final pin = _pinController.text;
+    if (!_recovery && pin.length != 6) { _showMessage('Enter your six-digit PASS KEY.'); return; }
     setState(() => _isLoading = true);
     try {
-      if (_isSignUp) {
-        if (_usingSound) await _score.pause();
-        final destination = await _spaceJourney();
-        if (!mounted || destination == null) return;
-        await _saveOrbit(destination.state, destination.city);
-        if (!mounted) return;
-        final result = await _supabase.auth.signUp(
-          email: email, password: password, data: {
-            'name': name,
-            'orbit_state': destination.state,
-            'orbit_city': destination.city,
-          },
-        );
-        if (result.session != null) {
-          await _supabase.auth.signOut(scope: SignOutScope.local);
+      if (_recovery) {
+        if (handle.contains('@')) {
+          await _supabase.auth.signInWithPassword(email: handle, password: _passwordController.text);
+        } else if (!await OrbyxPassKey.recover(handle, _passwordController.text)) {
+          if (mounted) _showMessage('Check your username and password.');
+          return;
         }
-        if (!mounted) return;
-        _passwordController.clear();
-        setState(() => _isSignUp = false);
-        _showMessage(result.session == null
-            ? 'Account created. Please sign in. If prompted, check your inbox.'
-            : 'Account created. Please sign in.');
-      } else {
-        await _supabase.auth.signInWithPassword(email: email, password: password);
+        await OrbyxPassKey.enroll();
+      } else if (!await OrbyxPassKey.login(pin) && mounted) {
+        _pinController.clear();
+        setState(() { _misses++; _recovery = _misses >= 3; });
+        _showMessage(_recovery ? 'Use your username and password to continue.'
+            : 'PASS KEY unavailable on this device. ${3-_misses} attempts remaining.');
       }
-    } on AuthException catch (e) {
-      if (mounted) _showMessage(e.message);
     } catch (_) {
-      if (mounted) _showMessage('Something went wrong. Please try again.');
+      if (mounted) _showMessage(_recovery ? 'Could not sign in. Check your credentials and connection.' : 'Could not reach PASS KEY login. Try again.');
     } finally {
-      widget.onSignupInProgress(false);
-      if (mounted) {
-        setState(() => _isLoading = false);
-        if (signingUp && _usingSound) {
-          try { await _playScore(); } catch (_) {}
-        }
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -310,7 +265,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _nameController.dispose();
+    _pinController.dispose();
     _activityRefresh?.cancel();
     unawaited(_score.dispose());
     super.dispose();
@@ -381,32 +336,21 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(_isSignUp ? 'Create your account' : 'Welcome back.',
                     style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1)),
                   const SizedBox(height: 24),
-                  if (_isSignUp) ...[
-                    TextField(controller: _nameController, enabled: !_isLoading,
-                      autofillHints: const [AutofillHints.name],
-                      textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Name')),
-                    const SizedBox(height: 14),
-                  ],
-                  TextField(controller: _emailController, enabled: !_isLoading,
-                    keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'Email')),
-                  const SizedBox(height: 14),
-                  TextField(controller: _passwordController, enabled: !_isLoading,
-                    obscureText: _obscurePassword,
-                    autofillHints: [_isSignUp ? AutofillHints.newPassword : AutofillHints.password],
+                  if (!_recovery) TextField(controller: _pinController, enabled: !_isLoading,
+                    keyboardType: TextInputType.number, obscureText:true,
+                    inputFormatters:[FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                     onSubmitted: (_) => _handlePasswordSubmit(),
-                    decoration: InputDecoration(labelText: 'Password',
-                      helperText: _isSignUp ? passwordRequirements : null, helperMaxLines: 3,
-                      suffixIcon: IconButton(
-                        tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined)))),
-                  if (!_isSignUp)
-                    Align(alignment: Alignment.centerRight, child: TextButton(
-                      onPressed: _isLoading ? null : _showForgotPassword,
-                      child: const Text('Forgot password?'))),
+                    decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
+                  if (_recovery) ...[
+                    TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
+                      decoration: const InputDecoration(labelText:'Username or email')),
+                    const SizedBox(height:14),
+                    TextField(controller: _passwordController, enabled: !_isLoading, obscureText:_obscurePassword,
+                      autofillHints: const [AutofillHints.password], onSubmitted: (_) => _handlePasswordSubmit(),
+                      decoration: InputDecoration(labelText:'Password',suffixIcon: IconButton(tooltip:'Toggle password visibility',
+                        onPressed:()=>setState(()=>_obscurePassword=!_obscurePassword), icon:Icon(_obscurePassword?Icons.visibility_outlined:Icons.visibility_off_outlined)))),
+                    TextButton(onPressed:_isLoading?null:_showForgotPassword,child:const Text('Forgot password?')),
+                  ],
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _isLoading ? null : _handlePasswordSubmit,
@@ -430,6 +374,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       },
                       child: const Text('Continue with Google'),
                     ),
+                  if (!_recovery) TextButton(onPressed: _isLoading ? null : () => setState(() => _recovery = true),
+                    child: const Text('Use password on a new device')),
                   TextButton(
                     onPressed: _isLoading || _switchingSound ? null : _switchMode,
                     child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'),

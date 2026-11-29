@@ -50,6 +50,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       if (mounted) {
         setState(() {
           _cities = List<Map<String, dynamic>>.from(response);
+          _usernameController.text = profile?['username'] as String? ?? user.userMetadata?['username'] as String? ?? '';
           if (_cities.isNotEmpty) {
             final preferred = _cities.where((city) =>
               city['state'] == user.userMetadata?['orbit_state'] &&
@@ -62,7 +63,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             _avatarEmoticon = profile['avatar_emoticon'] ?? _avatarEmoticon;
             _lookingFor = profile['looking_for'] ?? _lookingFor;
             _bioController.text = profile['bio'] ?? '';
-            _usernameController.text = profile['username'] as String? ?? '';
             if (profile['date_of_birth'] != null) {
               _dateOfBirth = DateTime.tryParse(profile['date_of_birth']);
             }

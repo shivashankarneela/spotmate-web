@@ -1,407 +1,454 @@
+import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
+import 'package:audioplayers/audioplayers.dart';
+import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-class _PlanetOption {
-  const _PlanetOption({
+class PlanetSpec {
+  const PlanetSpec({
     required this.name,
-    required this.color,
+    required this.subtitle,
+    required this.gradientColors,
     required this.isHabitable,
-    required this.message,
+    required this.rejectionReason,
+    this.hdAssetPath,
     this.hasRing = false,
   });
 
   final String name;
-  final Color color;
+  final String subtitle;
+  final List<Color> gradientColors;
   final bool isHabitable;
-  final String message;
+  final String rejectionReason;
+  /// Optional HD planet PNG/WebP path (e.g. 'assets/planets/earth.webp')
+  final String? hdAssetPath;
   final bool hasRing;
 }
 
-enum _DescentStage {
-  selectPlanet,
-  selectEarthRegion,
-  deployCapsuleState,
-  deployParachuteCity,
-}
-
-const List<_PlanetOption> _kPlanets = [
-  _PlanetOption(
+const List<PlanetSpec> kSolarSystemPlanets = [
+  PlanetSpec(
     name: 'Mercury',
-    color: Color(0xFFB4A99A),
+    subtitle: '57.9M km from Sun',
+    gradientColors: [Color(0xFFD6CEC2), Color(0xFF7D746A)],
     isHabitable: false,
-    message: 'Mercury hits 430°C—way too hot for a first hangout. Let\'s head to Earth for now!',
+    rejectionReason: 'Mercury hits 430°C — way too hot! Let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Venus',
-    color: Color(0xFFE8B86D),
+    subtitle: '108.2M km from Sun',
+    gradientColors: [Color(0xFFF3C982), Color(0xFFB56E32)],
     isHabitable: false,
-    message: 'Venus has acid-rain clouds and zero cafés. Let\'s land on Earth for now!',
+    rejectionReason: 'Venus has acid-rain clouds and zero cafés — let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Earth',
-    color: Color(0xFF2EC4FF),
+    subtitle: 'Habitable · Live Orbit Active',
+    gradientColors: [Color(0xFF38BDF8), Color(0xFF1D4ED8), Color(0xFF10B981)],
     isHabitable: true,
-    message: 'Earth locked! Great music, great people, strong Wi-Fi.',
+    rejectionReason: '',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Mars',
-    color: Color(0xFFE06343),
+    subtitle: '227.9M km from Sun',
+    gradientColors: [Color(0xFFF97316), Color(0xFF991B1B)],
     isHabitable: false,
-    message: 'Mars has great views but terrible Wi-Fi. Let\'s drop into Earth for now!',
+    rejectionReason: 'Mars has great views but zero Wi-Fi — let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Jupiter',
-    color: Color(0xFFD99A6C),
+    subtitle: '778.5M km from Sun',
+    gradientColors: [Color(0xFFE9B384), Color(0xFFB85D3B), Color(0xFF7C3A21)],
     isHabitable: false,
-    message: 'Jupiter is not inhabitable—crushing gravity and no solid ground! Let\'s go to Earth for now.',
+    rejectionReason: 'Jupiter isn\'t inhabitable yet — let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Saturn',
-    color: Color(0xFFE5C97B),
+    subtitle: '1.43B km from Sun',
+    gradientColors: [Color(0xFFF4DC98), Color(0xFFC29B48)],
     isHabitable: false,
     hasRing: true,
-    message: 'Saturn has iconic rings, but zero coffee shops. Let\'s orbit Earth instead!',
+    rejectionReason: 'Saturn has cool rings but no solid ground — let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Uranus',
-    color: Color(0xFF7DE2E6),
+    subtitle: '2.87B km from Sun',
+    gradientColors: [Color(0xFFA5F3FC), Color(0xFF0891B2)],
     isHabitable: false,
-    message: 'Uranus is freezing at -195°C—a bit too chill! Let\'s head to Earth for now.',
+    rejectionReason: 'Uranus is -195°C — too frozen to chill! Let\'s land on Earth!',
   ),
-  _PlanetOption(
+  PlanetSpec(
     name: 'Neptune',
-    color: Color(0xFF4B7BFF),
+    subtitle: '4.50B km from Sun',
+    gradientColors: [Color(0xFF60A5FA), Color(0xFF1E3A8A)],
     isHabitable: false,
-    message: 'Neptune has supersonic winds—hard to hear music together! Let\'s land on Earth.',
+    rejectionReason: 'Neptune has supersonic winds — hard to hear music! Let\'s land on Earth!',
+  ),
+  PlanetSpec(
+    name: 'Pluto',
+    subtitle: '5.90B km from Sun',
+    gradientColors: [Color(0xFFD6C7BC), Color(0xFF6B5B53)],
+    isHabitable: false,
+    rejectionReason: 'Pluto is way out in deep space — let\'s head to Earth for now!',
   ),
 ];
 
-/// Interactive 4-stage Space Descent Onboarding for Orbyx.
-/// Calls [onLandingComplete] with the chosen state & city to open Main Shell.
-class OrbyxSpaceOnboardingScreen extends StatefulWidget {
-  const OrbyxSpaceOnboardingScreen({
-    super.key,
-    required this.onLandingComplete,
-    required this.regions,
-  });
+const Map<String, List<String>> kOrbyxStatesAndCities = {
+  'Telangana': ['Hyderabad', 'Warangal'],
+  'Andhra Pradesh': ['Visakhapatnam', 'Vijayawada'],
+  'Delhi': ['New Delhi'],
+  'Gujarat': ['Ahmedabad'],
+  'Karnataka': ['Bengaluru'],
+  'Kerala': ['Kochi'],
+  'Maharashtra': ['Mumbai', 'Pune'],
+  'Rajasthan': ['Jaipur'],
+  'Tamil Nadu': ['Chennai', 'Coimbatore'],
+  'Uttar Pradesh': ['Lucknow'],
+  'West Bengal': ['Kolkata'],
+};
 
-  final void Function(String stateName, String cityName) onLandingComplete;
-  final Map<String, List<String>> regions;
+/// Lightweight audio hook — connect `audioplayers` AudioPlayer to play
+/// `assets/audio/jet_loop.mp3` when Launch Ship is pressed.
+class JetSoundHook {
+  final player = AudioPlayer();
+  bool isMuted = false;
 
-  @override
-  State<OrbyxSpaceOnboardingScreen> createState() => _OrbyxSpaceOnboardingScreenState();
+  Future<void> startJetLoop() async {
+    if (isMuted) return;
+    try {
+      await player.setReleaseMode(ReleaseMode.loop);
+      await player.play(AssetSource('branding/orbit/thruster.mp3'), volume: .42);
+    } catch (_) {}
+  }
+
+  Future<void> stopJetLoop() async {
+    try { await player.stop(); } catch (_) {}
+  }
+
+  Future<void> deploy() async {
+    await stopJetLoop();
+    if (isMuted) return;
+    try {
+      await player.setReleaseMode(ReleaseMode.release);
+      await player.play(AssetSource('branding/orbit/canopy.mp3'), volume: .5);
+    } catch (_) {}
+  }
 }
 
-class _OrbyxSpaceOnboardingScreenState extends State<OrbyxSpaceOnboardingScreen>
-    with SingleTickerProviderStateMixin {
+enum _Step { enterPlanet, lockCoordinates, deployCapsule, deployParachute }
+
+class OrbyxSpaceDescentV2 extends StatefulWidget {
+  const OrbyxSpaceDescentV2({
+    super.key,
+    required this.onAuthorizedLanding,
+    this.jetSound,
+  });
+
+  final void Function(String stateName, String cityName, String username)
+      onAuthorizedLanding;
+  final JetSoundHook? jetSound;
+
+  @override
+  State<OrbyxSpaceDescentV2> createState() => _OrbyxSpaceDescentV2State();
+}
+
+class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
+    with TickerProviderStateMixin {
   static const _obsidian = Color(0xFF0A0910);
   static const _gold = Color(0xFFFFC845);
   static const _cyan = Color(0xFF28D7FF);
   static const _magenta = Color(0xFFE83E8C);
+  static const _alertRed = Color(0xFFE11D48);
 
-  late final AnimationController _starController;
+  late final AnimationController _starCtrl;
+  late final PageController _planetPageCtrl;
+  late final JetSoundHook _sound;
 
-  _DescentStage _stage = _DescentStage.selectPlanet;
-  String? _planetNotice;
-  String _selectedContinent = 'Asia';
-  String _selectedCountry = 'India';
-  late String _selectedState;
-  late String _selectedCity;
+  _Step _step = _Step.enterPlanet;
+  int _activePlanetIdx = 2; // Start centered on Earth (Mercury..Pluto scrollable)
+  String? _rejectionToast;
+
+  String _continent = 'Asia';
+  String _country = 'India';
+  String _state = 'Telangana';
+  bool _soundMuted = false;
 
   @override
   void initState() {
     super.initState();
-    _selectedState = widget.regions.keys.first;
-    _selectedCity = widget.regions[_selectedState]!.first;
-    _starController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 18),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _starController.stop();
-    } else if (!_starController.isAnimating) {
-      _starController.repeat();
-    }
+    _sound = widget.jetSound ?? JetSoundHook();
+    _planetPageCtrl = PageController(initialPage: 2, viewportFraction: 0.64);
+    _starCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 20))
+      ..repeat();
   }
 
   @override
   void dispose() {
-    _starController.dispose();
+    _sound.player.dispose();
+    _planetPageCtrl.dispose();
+    _starCtrl.dispose();
     super.dispose();
   }
 
-  double get _altitudeKm => switch (_stage) {
-        _DescentStage.selectPlanet => 384000,
-        _DescentStage.selectEarthRegion => 420,
-        _DescentStage.deployCapsuleState => 120,
-        _DescentStage.deployParachuteCity => 8,
-      };
+  Widget _art(String name) => Expanded(child: TweenAnimationBuilder<double>(
+    duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 2600),
+    tween: Tween(begin: .92, end: 1.0), curve: Curves.easeOutCubic,
+    builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+    child: ShaderMask(blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => const LinearGradient(begin: Alignment.topCenter,
+        end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
+        stops: [0,.12,.86,1]).createShader(rect),
+      child: Image.asset('assets/branding/orbit/$name.webp', fit: BoxFit.contain)),
+  ));
 
-  void _onTapPlanet(_PlanetOption planet) {
-    if (!planet.isHabitable) {
-      setState(() => _planetNotice = planet.message);
+  int get _stepIndex => _step.index;
+
+  void _onPlanetTapped(PlanetSpec p) {
+    if (!p.isHabitable) {
+      setState(() => _rejectionToast = p.rejectionReason);
       return;
     }
     setState(() {
-      _planetNotice = null;
-      _stage = _DescentStage.selectEarthRegion;
+      _rejectionToast = null;
+      _step = _Step.lockCoordinates;
     });
   }
 
-  void _onStateChanged(String nextState) {
-    final cities = widget.regions[nextState] ?? const ['Hyderabad'];
-    setState(() {
-      _selectedState = nextState;
-      _selectedCity = cities.first;
-    });
+  Future<void> _launchShip() async {
+    _sound.startJetLoop();
+    setState(() => _step = _Step.deployCapsule);
+  }
+
+  Future<void> _deployCapsule() async {
+    _sound.deploy();
+    setState(() => _step = _Step.deployParachute);
+  }
+
+  Future<void> _onCityTapped(String city) async {
+    final existingSession = Supabase.instance.client.auth.currentSession;
+    if (existingSession != null) {
+      widget.onAuthorizedLanding(
+        _state,
+        city,
+        existingSession.user.userMetadata?['username']?.toString() ?? 'Explorer',
+      );
+      return;
+    }
+
+    // Show Red "AUTHORIZATION REQUIRED" Registration Modal
+    final username = await showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => _AuthorizationRequiredDialog(
+        stateName: _state,
+        cityName: city,
+      ),
+    );
+
+    if (username != null && mounted) {
+      widget.onAuthorizedLanding(_state, city, username);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Atmosphere smoothly shifts from deep space -> orbital blue -> twilight sky
-    final bgTop = switch (_stage) {
-      _DescentStage.selectPlanet => _obsidian,
-      _DescentStage.selectEarthRegion => const Color(0xFF091326),
-      _DescentStage.deployCapsuleState => const Color(0xFF0E2346),
-      _DescentStage.deployParachuteCity => const Color(0xFF1E325C),
-    };
-    final bgBottom = switch (_stage) {
-      _DescentStage.selectPlanet => const Color(0xFF140D1E),
-      _DescentStage.selectEarthRegion => const Color(0xFF161A38),
-      _DescentStage.deployCapsuleState => const Color(0xFF29214A),
-      _DescentStage.deployParachuteCity => const Color(0xFF472546),
-    };
-
     return Scaffold(
       backgroundColor: _obsidian,
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [bgTop, bgBottom],
-          ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 60fps Lightweight Animated Starfield
-            AnimatedBuilder(
-              animation: _starController,
-              builder: (_, __) => CustomPaint(
-                painter: _StarfieldPainter(
-                  progress: _starController.value,
-                  warpSpeed: _stage == _DescentStage.deployCapsuleState ? 3.5 : 1.0,
-                ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Parallax Starfield / Cloud Warp
+          AnimatedBuilder(
+            animation: _starCtrl,
+            builder: (_, __) => CustomPaint(
+              painter: _SpaceBgPainter(
+                progress: _starCtrl.value,
+                warp: _step == _Step.deployCapsule ? 4.0 : 1.0,
               ),
             ),
+          ),
 
-            SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                    child: Column(
-                      children: [
-                        // Top Cockpit Telemetry Bar + Skip Option
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.public_rounded, color: _gold, size: 15),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'ALT ${_altitudeKm.toInt()} km',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.6,
-                                    ),
-                                  ),
-                                ],
-                              ),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  child: Column(
+                    children: [
+                      // Top Header: Orbyx + 4-Step Progress + Sound Mute
+                      Row(
+                        children: [
+                          const Text(
+                            'Orbyx',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
                             ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: () => widget.onLandingComplete(_selectedState, _selectedCity),
-                              child: const Text(
-                                'Skip descent',
-                                style: TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                          const Spacer(),
+                          Row(
+                            children: List.generate(4, (i) {
+                              final active = i == _stepIndex;
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                width: active ? 22 : 10,
+                                height: 4,
+                                margin: const EdgeInsets.only(left: 5),
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? _cyan
+                                      : Colors.white.withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                              );
+                            }),
+                          ),
+                          if (_step == _Step.deployCapsule) ...[
+                            const SizedBox(width: 8),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                _soundMuted
+                                    ? Icons.volume_off_rounded
+                                    : Icons.volume_up_rounded,
+                                color: _gold,
+                                size: 20,
                               ),
+                              onPressed: () {
+                                setState(() {
+                                  _soundMuted = !_soundMuted;
+                                  _sound.isMuted = _soundMuted;
+                                });
+                                if (_soundMuted) {
+                                  _sound.stopJetLoop();
+                                } else {
+                                  _sound.startJetLoop();
+                                }
+                              },
                             ),
                           ],
-                        ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
 
-                        const SizedBox(height: 12),
-
-                        // Animated Spaceship / Capsule / Parachute Visual Centerpiece
-                        Expanded(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 520),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            transitionBuilder: (child, anim) => FadeTransition(
-                              opacity: anim,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0, 0.08),
-                                  end: Offset.zero,
-                                ).animate(anim),
-                                child: child,
-                              ),
-                            ),
-                            child: _buildStageContent(),
-                          ),
-                        ),
-                      ],
-                    ),
+                      Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
+                        child: SizedBox(height: math.max(box.maxHeight, 560.0), child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 450),
+                          child: switch (_step) {
+                            _Step.enterPlanet => _buildScreen1Planets(),
+                            _Step.lockCoordinates => _buildScreen2Earth(),
+                            _Step.deployCapsule => _buildScreen3Capsule(),
+                            _Step.deployParachute => _buildScreen4Parachute(),
+                          },
+                        ))))),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildStageContent() {
-    switch (_stage) {
-      case _DescentStage.selectPlanet:
-        return _buildPlanetStage();
-      case _DescentStage.selectEarthRegion:
-        return _buildEarthCoordsStage();
-      case _DescentStage.deployCapsuleState:
-        return _buildCapsuleStateStage();
-      case _DescentStage.deployParachuteCity:
-        return _buildParachuteCityStage();
-    }
-  }
-
-  // STAGE 1: Enter Planet
-  Widget _buildPlanetStage() {
+  // SCREEN 1: Live Scrollable Planets (Mercury -> Pluto)
+  Widget _buildScreen1Planets() {
     return Column(
-      key: const ValueKey('planet'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const ValueKey('s1'),
       children: [
         const Text(
           'Enter Planet',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
-          ),
+          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
-        const Text(
-          'Choose a world to find people in your orbit.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 14),
+        Text(
+          'Scroll Mercury to Pluto · Tap Earth to enter',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
         ),
-        const SizedBox(height: 18),
-
-        // Witty Uninhabitable Planet Toast
-        AnimatedSize(
-          duration: const Duration(milliseconds: 240),
-          child: _planetNotice == null
-              ? const SizedBox.shrink()
-              : Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: _magenta.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _magenta.withValues(alpha: 0.55)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.rocket_launch_rounded, color: _gold, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _planetNotice!,
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5, height: 1.4),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
+        const SizedBox(height: 16),
 
         Expanded(
-          child: GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.45,
-            ),
-            itemCount: _kPlanets.length,
-            itemBuilder: (_, i) {
-              final p = _kPlanets[i];
-              return InkWell(
-                onTap: () => _onTapPlanet(p),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: p.isHabitable ? 0.14 : 0.06),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: p.isHabitable ? _gold : Colors.white.withValues(alpha: 0.14),
-                      width: p.isHabitable ? 1.8 : 1,
-                    ),
-                  ),
+          child: PageView.builder(
+            controller: _planetPageCtrl,
+            itemCount: kSolarSystemPlanets.length,
+            onPageChanged: (idx) => setState(() => _activePlanetIdx = idx),
+            itemBuilder: (_, idx) {
+              final p = kSolarSystemPlanets[idx];
+              final isCurrent = idx == _activePlanetIdx;
+              return GestureDetector(
+                onTap: () => _onPlanetTapped(p),
+                child: AnimatedScale(
+                  scale: isCurrent ? 1.0 : 0.78,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: p.color,
-                          boxShadow: [
-                            BoxShadow(
-                              color: p.color.withValues(alpha: 0.5),
-                              blurRadius: 14,
+                      if (p.isHabitable) Image.asset('assets/branding/orbit/earth.webp', height: 190, fit: BoxFit.contain)
+                      else Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (p.isHabitable)
+                            Container(
+                              width: 196,
+                              height: 196,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _gold, width: 2.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _gold.withValues(alpha: 0.35),
+                                    blurRadius: 24,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
+                          Container(
+                            width: 162,
+                            height: 162,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                center: const Alignment(-0.35, -0.35),
+                                colors: p.gradientColors,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: p.gradientColors.first.withValues(alpha: 0.45),
+                                  blurRadius: 32,
+                                ),
+                              ],
+                            ),
+                            child: p.hdAssetPath != null
+                                ? ClipOval(
+                                    child: Image.asset(p.hdAssetPath!, fit: BoxFit.cover),
+                                  )
+                                : null,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 18),
                       Text(
                         p.name,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      if (p.isHabitable)
-                        const Text(
-                          'Habitable · Tap to enter',
-                          style: TextStyle(color: _gold, fontSize: 11, fontWeight: FontWeight.w600),
+                      const SizedBox(height: 4),
+                      Text(
+                        p.subtitle,
+                        style: TextStyle(
+                          color: p.isHabitable ? _gold : Colors.white60,
+                          fontSize: 13,
+                          fontWeight: p.isHabitable ? FontWeight.w700 : FontWeight.w400,
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -409,227 +456,525 @@ class _OrbyxSpaceOnboardingScreenState extends State<OrbyxSpaceOnboardingScreen>
             },
           ),
         ),
+
+        // Planet Rejection Toast
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          child: _rejectionToast == null
+              ? const SizedBox(height: 18)
+              : Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  ),
+                  child: Text(
+                    _rejectionToast!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  ),
+                ),
+        ),
       ],
     );
   }
 
-  // STAGE 2: Earth -> Continent (Asia) & Country (India)
-  Widget _buildEarthCoordsStage() {
+  // SCREEN 2: Live Earth View + Continent/Country Dropdowns
+  Widget _buildScreen2Earth() {
     return Column(
-      key: const ValueKey('earth'),
+      key: const ValueKey('s2'),
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.public_rounded, size: 84, color: _cyan),
-        const SizedBox(height: 16),
         const Text(
-          'Earth Orbit Locked',
+          'Lock Coordinates',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Set your landing coordinates to launch your ship.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 14),
-        ),
-        const SizedBox(height: 26),
-        _GlassDropdown(
-          label: 'CONTINENT',
-          value: _selectedContinent,
+        const SizedBox(height: 22),
+        _art('horizon'),
+        const SizedBox(height: 30),
+        _NeonDropdown(
+          prefix: 'Continent: ',
+          value: _continent,
           items: const ['Asia'],
-          onChanged: (v) => setState(() => _selectedContinent = v!),
+          borderColor: _cyan,
+          onChanged: (v) => setState(() => _continent = v!),
         ),
         const SizedBox(height: 14),
-        _GlassDropdown(
-          label: 'COUNTRY',
-          value: _selectedCountry,
+        _NeonDropdown(
+          prefix: 'Country: ',
+          value: _country,
           items: const ['India'],
-          onChanged: (v) => setState(() => _selectedCountry = v!),
+          borderColor: _magenta,
+          onChanged: (v) => setState(() => _country = v!),
         ),
-        const SizedBox(height: 26),
-        _PrimaryOrbitButton(
-          label: 'Launch Spaceship →',
-          onTap: () => setState(() => _stage = _DescentStage.deployCapsuleState),
+        const SizedBox(height: 24),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _gold,
+            foregroundColor: _obsidian,
+            minimumSize: const Size(double.infinity, 54),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: _launchShip,
+          child: const Text('Launch Ship', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
       ],
     );
   }
 
-  // STAGE 3: Spaceship Descent -> Select State to Deploy Capsule
-  Widget _buildCapsuleStateStage() {
-    final states = widget.regions.keys.toList();
+  // SCREEN 3: Deploy Capsule + Altitude 120 km + Jet Sound
+  Widget _buildScreen3Capsule() {
+    final states = kOrbyxStatesAndCities.keys.toList();
     return Column(
-      key: const ValueKey('capsule'),
+      key: const ValueKey('s3'),
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.rocket_rounded, size: 80, color: _gold),
-        const SizedBox(height: 16),
         const Text(
-          'Entering Atmosphere',
+          'Deploy Capsule',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 6),
-        const Text(
-          'Select your state to deploy the landing capsule.',
+        const SizedBox(height: 10),
+        TweenAnimationBuilder<double>(duration: const Duration(seconds: 12), tween: Tween(begin: 120.0, end: 8.0), builder: (_, km, __) => Text(
+          'Altitude\n${km.round()} km',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 14),
+          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 26),
-        _GlassDropdown(
-          label: 'SELECT STATE (INDIA)',
-          value: _selectedState,
+        ),
+        const SizedBox(height: 24),
+        _art('capsule'),
+        const SizedBox(height: 30),
+        _NeonDropdown(
+          prefix: 'State: ',
+          value: _state,
           items: states,
-          onChanged: (v) => _onStateChanged(v!),
+          borderColor: Colors.white54,
+          onChanged: (v) => setState(() => _state = v!),
         ),
-        const SizedBox(height: 26),
-        _PrimaryOrbitButton(
-          label: 'Deploy Capsule →',
-          onTap: () => setState(() => _stage = _DescentStage.deployParachuteCity),
+        const SizedBox(height: 20),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [_cyan, _gold]),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              foregroundColor: _obsidian,
+              minimumSize: const Size(double.infinity, 54),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: _deployCapsule,
+            child: const Text('Deploy Capsule', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ),
         ),
       ],
     );
   }
 
-  // STAGE 4: Capsule Descent -> Select City to Deploy Parachute -> Land in Main App
-  Widget _buildParachuteCityStage() {
-    final cities = widget.regions[_selectedState] ?? const ['Hyderabad'];
+  // SCREEN 4: Deploy Parachute + City Pills (Triggers Red Authorization Gate)
+  Widget _buildScreen4Parachute() {
+    final cities = kOrbyxStatesAndCities[_state] ?? const ['Hyderabad', 'Warangal'];
     return Column(
-      key: const ValueKey('parachute'),
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const ValueKey('s4'),
       children: [
-        const Icon(Icons.paragliding_rounded, size: 80, color: _cyan),
-        const SizedBox(height: 16),
-        Text(
-          'Approaching $_selectedState',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
         const Text(
-          'Select your city to deploy the parachute and land.',
+          'Deploy Parachute',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 14),
+          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 26),
-        _GlassDropdown(
-          label: 'SELECT CITY IN ${_selectedState.toUpperCase()}',
-          value: _selectedCity,
-          items: cities,
-          onChanged: (v) => setState(() => _selectedCity = v!),
+        const SizedBox(height: 22),
+        _art('parachute'),
+        const SizedBox(height: 22),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          alignment: WrapAlignment.center,
+          children: List.generate(cities.length, (i) {
+            final city = cities[i];
+            final accent = i.isEven ? _gold : _magenta;
+            return OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(color: accent, width: 1.8),
+                backgroundColor: accent.withValues(alpha: 0.14),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => _onCityTapped(city),
+              icon: Icon(Icons.location_on_outlined, color: accent, size: 18),
+              label: Text(city, style: const TextStyle(fontWeight: FontWeight.w700)),
+            );
+          }),
         ),
-        const SizedBox(height: 26),
-        _PrimaryOrbitButton(
-          label: 'Deploy Parachute & Land in $_selectedCity →',
-          onTap: () => widget.onLandingComplete(_selectedState, _selectedCity),
+        const SizedBox(height: 20),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Explore the People in $_state',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const CircleAvatar(backgroundColor: _cyan, child: Icon(Icons.person, color: _obsidian)),
+              const SizedBox(width: 6),
+              const CircleAvatar(backgroundColor: _magenta, child: Icon(Icons.person, color: Colors.white)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Preview of 4-Tab Bottom Shell
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.12))),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _MiniTab(Icons.explore_rounded, 'Explore', active: true),
+              _MiniTab(Icons.favorite_outline_rounded, 'Matches'),
+              _MiniTab(Icons.chat_bubble_outline_rounded, 'Chats'),
+              _MiniTab(Icons.person_outline_rounded, 'Account'),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _GlassDropdown extends StatelessWidget {
-  const _GlassDropdown({
-    required this.label,
+/// Red "AUTHORIZATION REQUIRED" Registration Gate (Email + Username + Passkey)
+class _AuthorizationRequiredDialog extends StatefulWidget {
+  const _AuthorizationRequiredDialog({
+    required this.stateName,
+    required this.cityName,
+  });
+
+  final String stateName;
+  final String cityName;
+
+  @override
+  State<_AuthorizationRequiredDialog> createState() =>
+      _AuthorizationRequiredDialogState();
+}
+
+class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDialog> {
+  static const _alertRed = Color(0xFFE11D48);
+  final _emailCtrl = TextEditingController();
+  final _usernameCtrl = TextEditingController();
+  final _passkeyCtrl = TextEditingController();
+
+  bool _obscure = true;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _usernameCtrl.dispose();
+    _passkeyCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _register() async {
+    final email = _emailCtrl.text.trim();
+    final username = _usernameCtrl.text.trim();
+    final passkey = _passkeyCtrl.text;
+
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(email)) {
+      setState(() => _error = 'Enter a valid email address.');
+      return;
+    }
+    if (username.length < 3 || !isValidUsername(username)) {
+      setState(() => _error = 'Username must be at least 3 characters.');
+      return;
+    }
+    if (!isStrongPassword(passkey)) {
+      setState(() => _error = passwordRequirements);
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    try {
+      final response = await Supabase.instance.client.auth.signUp(
+        email: email,
+        password: passkey,
+        data: {
+          'username': username,
+          'name': username,
+          'orbit_state': widget.stateName,
+          'orbit_city': widget.cityName,
+        },
+      );
+      if (!mounted) return;
+      if (response.session == null) {
+        await showDialog<void>(context: context, builder: (d) => AlertDialog(
+          title: const Text('Check your email'),
+          content: const Text('Confirm your address, then sign in with your recovery password to view your PASS KEY.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Continue'))]));
+      }
+      if (mounted) Navigator.of(context).pop(username);
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Registration failed. Please try again.');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 420),
+            decoration: BoxDecoration(
+              color: const Color(0xEE14111B),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: _alertRed.withValues(alpha: 0.7), width: 1.5),
+            ),
+            child: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Bold Red Authorization Required Banner
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  color: _alertRed,
+                  child: const Row(
+                    children: [
+                      Icon(Icons.gpp_maybe_rounded, color: Colors.white, size: 22),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'AUTHORIZATION REQUIRED',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Please register to land in ${widget.cityName}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _AuthField(controller: _emailCtrl, hint: 'Email', icon: Icons.mail_outline_rounded),
+                      const SizedBox(height: 12),
+                      _AuthField(controller: _usernameCtrl, hint: 'Username', icon: Icons.alternate_email_rounded),
+                      const SizedBox(height: 12),
+                      _AuthField(
+                        controller: _passkeyCtrl,
+                        hint: 'Recovery password',
+                        icon: Icons.vpn_key_outlined,
+                        obscure: _obscure,
+                        suffix: IconButton(
+                          icon: Icon(
+                            _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            color: Colors.white60,
+                            size: 19,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                            _error!,
+                            style: const TextStyle(color: Color(0xFFFF7597), fontSize: 13),
+                          ),
+                        ),
+                      const SizedBox(height: 18),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _alertRed,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(double.infinity, 50),
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: _submitting ? null : _register,
+                        child: Text(
+                          _submitting ? 'Authorizing...' : 'Register & Land in ${widget.cityName} →',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthField extends StatelessWidget {
+  const _AuthField({
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.obscure = false,
+    this.suffix,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final Widget? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      style: const TextStyle(color: Colors.white, fontSize: 14.5),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Colors.white54),
+        prefixIcon: Icon(icon, color: Colors.white60, size: 19),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.08),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(999),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+        ),
+      ),
+    );
+  }
+}
+
+class _NeonDropdown extends StatelessWidget {
+  const _NeonDropdown({
+    required this.prefix,
     required this.value,
     required this.items,
+    required this.borderColor,
     required this.onChanged,
   });
 
-  final String label;
+  final String prefix;
   final String value;
   final List<String> items;
+  final Color borderColor;
   final ValueChanged<String?> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: borderColor, width: 1.5),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFFFFC845),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-            ),
-          ),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: const Color(0xFF1A1426),
-              iconEnabledColor: Colors.white,
-              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-              items: items
-                  .map((item) => DropdownMenuItem(value: item, child: Text(item)))
-                  .toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ],
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          dropdownColor: const Color(0xFF151322),
+          iconEnabledColor: Colors.white,
+          style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600),
+          items: items
+              .map((it) => DropdownMenuItem(value: it, child: Text('$prefix$it')))
+              .toList(),
+          onChanged: onChanged,
+        ),
       ),
     );
   }
 }
 
-class _PrimaryOrbitButton extends StatelessWidget {
-  const _PrimaryOrbitButton({required this.label, required this.onTap});
-
+class _MiniTab extends StatelessWidget {
+  const _MiniTab(this.icon, this.label, {this.active = false});
+  final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFFFFC845),
-        foregroundColor: const Color(0xFF0A0910),
-        minimumSize: const Size(double.infinity, 54),
-        shape: const StadiumBorder(),
-        elevation: 6,
-      ),
-      onPressed: onTap,
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-      ),
+    final c = active ? const Color(0xFFFFC845) : Colors.white54;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: c, size: 20),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600)),
+      ],
     );
   }
 }
 
-class _StarfieldPainter extends CustomPainter {
-  _StarfieldPainter({required this.progress, required this.warpSpeed});
-
+class _SpaceBgPainter extends CustomPainter {
+  _SpaceBgPainter({required this.progress, required this.warp});
   final double progress;
-  final double warpSpeed;
+  final double warp;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white.withValues(alpha: 0.55);
-    final rng = math.Random(42);
-    for (int i = 0; i < 65; i++) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: 0.5);
+    final rng = math.Random(77);
+    for (int i = 0; i < 70; i++) {
       final x = rng.nextDouble() * size.width;
-      final baseY = rng.nextDouble() * size.height;
-      final speed = (0.4 + rng.nextDouble()) * warpSpeed;
-      final y = (baseY + progress * size.height * speed) % size.height;
-      final radius = 0.8 + rng.nextDouble() * 1.4;
-      canvas.drawCircle(Offset(x, y), radius, paint);
+      final y = (rng.nextDouble() * size.height + progress * size.height * warp * (0.3 + rng.nextDouble())) % size.height;
+      canvas.drawCircle(Offset(x, y), 0.7 + rng.nextDouble() * 1.2, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _StarfieldPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.warpSpeed != warpSpeed;
+  bool shouldRepaint(covariant _SpaceBgPainter old) =>
+      old.progress != progress || old.warp != warp;
 }
