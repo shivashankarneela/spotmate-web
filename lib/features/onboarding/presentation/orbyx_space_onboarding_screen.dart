@@ -182,7 +182,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     _sound = widget.jetSound ?? JetSoundHook();
     _soundMuted = _sound.isMuted;
     _planetPageCtrl = PageController(initialPage: 2, viewportFraction: 0.64);
-    _starCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 20))
+    _starCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 24))
       ..repeat();
   }
 
@@ -281,12 +281,12 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           // Parallax Starfield / Cloud Warp
           AnimatedBuilder(
             animation: _starCtrl,
-            builder: (_, __) => CustomPaint(
+            builder: (_, __) => RepaintBoundary(child: CustomPaint(
               painter: _SpaceBgPainter(
                 progress: _starCtrl.value,
-                warp: _step == _Step.deployCapsule ? 4.0 : 1.0,
+                warp: _step == _Step.deployCapsule ? 2.2 : 1.0,
               ),
-            ),
+            )),
           ),
 
           SafeArea(
@@ -413,7 +413,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               return GestureDetector(
                 onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
                 child: AnimatedScale(
-                  scale: isCurrent ? 1.0 : 0.78,
+                  scale: isCurrent ? 1.0 : 0.82,
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
                   child: Column(
@@ -431,37 +431,54 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                       else Stack(
                         alignment: Alignment.center,
                         children: [
-                          Container(
+                          RepaintBoundary(child: Container(
                             width: 162,
                             height: 162,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                center: const Alignment(-0.35, -0.35),
-                                colors: p.gradientColors,
-                              ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: p.gradientColors.first.withValues(alpha: 0.45),
-                                  blurRadius: 32,
+                                  color: p.gradientColors.first.withValues(alpha: .28),
+                                  blurRadius: 26, spreadRadius: 1,
                                 ),
                               ],
                             ),
-                            child: p.hdAssetPath == null ? null
-                                : ClipOval(child: Image.asset(p.hdAssetPath!, fit: BoxFit.cover)),
-                          ),
-                          Transform.rotate(
+                            child: ClipOval(child: Stack(fit: StackFit.expand, children: [
+                              if (p.hdAssetPath != null)
+                                Image.asset(p.hdAssetPath!, fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.high,
+                                  errorBuilder: (_, __, ___) => DecoratedBox(
+                                    decoration: BoxDecoration(gradient: RadialGradient(
+                                      center: const Alignment(-.35, -.4),
+                                      radius: 1.1, colors: p.gradientColors))),
+                                ))
+                              else DecoratedBox(decoration: BoxDecoration(
+                                gradient: RadialGradient(center: const Alignment(-.35, -.4),
+                                  radius: 1.1, colors: p.gradientColors))),
+                              // Consistent directional light and soft terminator for a spherical look.
+                              const DecoratedBox(decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                  colors: [Color(0x44FFFFFF), Color(0x00000000),
+                                    Color(0x99000716)],
+                                  stops: [0, .43, 1],
+                                ),
+                              )),
+                            ])),
+                          )),
+                          if (p.hasRing) Transform.rotate(
                             angle: -.30,
                             child: Container(
-                              width: p.hasRing ? 218 : 190,
-                              height: p.hasRing ? 70 : 48,
+                              width: 218, height: 70,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: (p.hasRing ? _gold : p.gradientColors.first)
-                                      .withValues(alpha: p.hasRing ? .85 : .32),
-                                  width: p.hasRing ? 2 : 1,
+                                  color: _gold.withValues(alpha: .72), width: 2,
                                 ),
+                                boxShadow: [
+                                  BoxShadow(color: _gold.withValues(alpha: .12),
+                                    blurRadius: 14),
+                                ],
                               ),
                             ),
                           ),
@@ -616,7 +633,10 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                 curve: Curves.easeInOut,
                 builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
                 child: Image.asset('assets/branding/orbit/capsule.webp',
-                  fit: BoxFit.cover, filterQuality: FilterQuality.high),
+                  fit: BoxFit.contain, filterQuality: FilterQuality.high,
+                  errorBuilder: (_, __, ___) => const Center(
+                    child: Icon(Icons.rocket_launch_rounded,
+                      color: Color(0xFFFFC845), size: 90))),
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
