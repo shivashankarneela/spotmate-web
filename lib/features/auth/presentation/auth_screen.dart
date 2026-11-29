@@ -111,6 +111,15 @@ class _AuthScreenState extends State<AuthScreen> {
       final destination = await Navigator.of(context).push<({String state,String city})>(
         MaterialPageRoute(builder: (route) => OrbyxSpaceDescentV2(
           jetSound: JetSoundHook()..isMuted = !_usingSound,
+          onSoundChanged: (muted) {
+            if (!mounted) return;
+            setState(() => _usingSound = !muted);
+            if (muted) {
+              unawaited(_score.pause());
+            } else {
+              unawaited(_playScore());
+            }
+          },
           onAuthorizedLanding: (state,city,_) => Navigator.pop(route,(state:state,city:city)))));
       if (!mounted || destination == null) return;
       await _saveOrbit(destination.state,destination.city);
