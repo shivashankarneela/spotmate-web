@@ -26,7 +26,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _pinController = TextEditingController();
   final _supabase = Supabase.instance.client;
   bool _isSignUp = false;
-  bool _recovery = false;
+  static const _existingAccountPreview = bool.fromEnvironment('ORBYX_EXISTING_ACCOUNT_PREVIEW');
+  bool _recovery = _existingAccountPreview;
   int _misses = 0;
   bool _isLoading = false;
   bool _obscurePassword = true;
@@ -117,7 +118,7 @@ class _AuthScreenState extends State<AuthScreen> {
           onAuthorizedLanding: (state,city,_) => Navigator.pop(route,(state:state,city:city)))));
       if (!mounted || destination == null) return;
       await _saveOrbit(destination.state,destination.city);
-      if (_supabase.auth.currentSession != null) {
+      if (_supabase.auth.currentSession != null && !_existingAccountPreview) {
         await OrbyxPassKey.enroll();
         final key = await _supabase.rpc('my_orbyx_key');
         if (mounted && key is String) {
@@ -167,13 +168,17 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
     try {
       if (_recovery) {
+        if (_existingAccountPreview && !_isValidEmail(handle)) {
+          _showMessage('Enter the email address associated with your Orbyx account.');
+          return;
+        }
         if (handle.contains('@')) {
           await _supabase.auth.signInWithPassword(email: handle, password: _passwordController.text);
         } else if (!await OrbyxPassKey.recover(handle, _passwordController.text)) {
           if (mounted) _showMessage('Check your username and password.');
           return;
         }
-        await OrbyxPassKey.enroll();
+        if (!_existingAccountPreview) await OrbyxPassKey.enroll();
       } else if (!await OrbyxPassKey.login(pin) && mounted) {
         _pinController.clear();
         setState(() { _misses++; _recovery = _misses >= 3; });
@@ -343,7 +348,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
                   if (_recovery) ...[
                     TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
-                      decoration: const InputDecoration(labelText:'Username or email')),
+                      decoration: const InputDecoration(labelText: _existingAccountPreview ? 'Account email' : 'Username or email')),
                     const SizedBox(height:14),
                     TextField(controller: _passwordController, enabled: !_isLoading, obscureText:_obscurePassword,
                       autofillHints: const [AutofillHints.password], onSubmitted: (_) => _handlePasswordSubmit(),
