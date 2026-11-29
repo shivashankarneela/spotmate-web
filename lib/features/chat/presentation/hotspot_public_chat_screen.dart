@@ -1,3 +1,4 @@
+import 'chat_photo_editor.dart';
 import 'voice_note_controls.dart';
 import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
@@ -1288,8 +1289,11 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
         await _uploadMedia(bytes, 'gif', 'image/gif', 'photo');
       } else {
         if (gifOnly) throw const FormatException('Choose a GIF file.');
-        final image = await prepareSpotmateImage(bytes, maxBytes: maxSize);
-        await _uploadMedia(image.bytes, image.extension, image.mimeType, 'photo');
+        final edited = await editChatPhoto(context, bytes);
+        if (edited == null || !mounted) return;
+        final image = await prepareSpotmateImage(edited.bytes, maxBytes: maxSize);
+        await _uploadMedia(image.bytes, image.extension, image.mimeType, 'photo',
+          label: edited.caption.isEmpty ? null : edited.caption);
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -2181,6 +2185,9 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                               ? _roomMedia(mediaPath, mediaKind, body)
                                               : Text(body, style: const TextStyle(fontSize: 14, color: ink)),
                                         ),
+                                        if (!removed && mediaKind == 'photo' &&
+                                            body.isNotEmpty && body != 'Photo' && body != 'Sticker' && body != 'GIF')
+                                          Text(body, style: const TextStyle(fontSize: 14, color: ink)),
                                         if (!removed && counts.isNotEmpty)
                                           Wrap(spacing: 4, children: [
                                             for (final entry in counts.entries)

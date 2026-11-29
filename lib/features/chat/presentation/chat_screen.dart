@@ -1,3 +1,4 @@
+import 'chat_photo_editor.dart';
 import 'voice_note_controls.dart';
 import 'voice_note_gesture.dart';
 import '../../chat_keyboard/widgets/chat_expression_sheet.dart';
@@ -954,13 +955,16 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _pickAndSendPhoto() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1024, imageQuality: 82);
-    if (pickedFile == null) return;
+    if (pickedFile == null || !mounted) return;
 
     setState(() => _isUploadingImage = true);
 
     try {
-      final image = await prepareSpotmateImage(
-          await pickedFile.readAsBytes(), maxBytes: maxAttachmentSize);
+      final bytes = await pickedFile.readAsBytes();
+      if (!mounted) return;
+      final edited = await editChatPhoto(context, bytes);
+      if (edited == null || !mounted) return;
+      final image = await prepareSpotmateImage(edited.bytes, maxBytes: 5 * 1024 * 1024);
       final fileName = '${widget.conversationId}/${DateTime.now().millisecondsSinceEpoch}.${image.extension}';
 
       await _supabase.storage.from('chat_media').uploadBinary(
@@ -969,7 +973,18 @@ class _ChatScreenState extends State<ChatScreen> {
         fileOptions: FileOptions(upsert: false, contentType: image.mimeType),
       );
 
-      await _sendMessage(imageUrl: fileName);
+      try {
+        await _insertMessage({
+          'conversation_id': widget.conversationId,
+          'sender_id': _supabase.auth.currentUser!.id,
+          'message': edited.caption.isEmpty ? '📷 Photo' : edited.caption,
+          'image_url': fileName,
+        }, reply: _replyTarget);
+      } catch (_) {
+        await _supabase.storage.from('chat_media').remove([fileName]);
+        rethrow;
+      }
+      _scrollToBottom();
 
     } catch (e) {
       if (mounted) {
