@@ -17,6 +17,11 @@ class OrbyxPassKey {
     await prefs.setString(_deviceKey, token);
   }
 
+  static Future<bool> hasTrustedDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getString(_deviceKey)?.isNotEmpty ?? false);
+  }
+
   static Future<bool> login(String pin) async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_deviceKey);
