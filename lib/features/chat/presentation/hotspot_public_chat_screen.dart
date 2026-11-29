@@ -2134,9 +2134,9 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             : const Color(0xFF7654A4);
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: const Color(0xFF151B2D),
+      backgroundColor: const Color(0xFF202C45),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF202A41),
+        backgroundColor: const Color(0xFF2B3957),
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? TextButton.icon(
           onPressed: widget.onPickRegion,
@@ -2147,7 +2147,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           Text('${_roomPeople.length} online',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF746B74))),
+              style: const TextStyle(fontSize: 12, color: Color(0xFFCAD5E8))),
         ]),
         actions:[
           if (widget.isCityChat) ...[
@@ -2232,7 +2232,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             child: Stack(fit:StackFit.expand,children:[
               if (!widget.isCityChat || _cityBackground == 'paper')
                 const ChatSpaceBackdrop(night: true),
-              if (_wallpaperCity case final city?) Opacity(opacity: .24, child: _chatWallpaper(city)),
+              if (_wallpaperCity case final city?) Opacity(opacity: .34, child: _chatWallpaper(city)),
+              // Maintain a steady message contrast over bright city photographs.
+              if (_wallpaperCity != null) const IgnorePointer(child: ColoredBox(
+                color: Color(0x5518243D))),
               _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
