@@ -4,7 +4,7 @@ import 'package:spotmate/core/orbyx_pass_key.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../chat/presentation/chat_space_backdrop.dart';
+import '../../../core/widgets/orbyx_cosmic_background.dart';
 import '../../onboarding/presentation/orbyx_space_onboarding_screen.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
@@ -314,85 +314,81 @@ class _AuthScreenState extends State<AuthScreen> {
       useMaterial3: true,
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: const Color(0xFF11121B),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+        fillColor: const Color(0xEF111B34),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
-          borderSide: const BorderSide(color: Color(0xFF4A4B59)),
+          borderRadius: BorderRadius.circular(28),
+          borderSide: const BorderSide(color: Color(0xFF7187B4), width: 1.2),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
       ),
     );
     return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF0A0910),
-      body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
+      backgroundColor: const Color(0xFF060B1B),
+      body: OrbyxCosmicBackground(child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;
           final people = _activePeople;
           final region = city == null ? null : [city, if (_orbitState case final state?) state].join(', ');
           final pods = _activePods;
-          final brand = Column(mainAxisSize: MainAxisSize.min, children: [
-            // The existing Orbyx logo contains an outdated embedded tagline.
-            // Crop that line cleanly and render the supplied tagline in Flutter.
-            SizedBox(width: desktop ? 540 : 360, child: ClipRect(
-              child: Align(alignment: Alignment.topCenter, heightFactor: .76,
-                child: Image.asset('assets/branding/orbit/orbyx-logo.webp',
-                  width: desktop ? 540 : 360,
-                  semanticLabel: 'Orbyx glowing orbit with pink and blue planets',
-                  fit: BoxFit.contain, filterQuality: FilterQuality.high),
-              ),
-            )),
-            const Text('Meet people who match your energy.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFF3F5FC),
-                fontSize: 17, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 14),
-            Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
-              Chip(
-                avatar: const Icon(Icons.location_on_outlined, size: 18),
-                label: Text(region == null ? 'Choose your region during signup'
-                    : people == null ? region : '$region · $people active'),
-              ),
-              Chip(
-                avatar: const Icon(Icons.graphic_eq, size: 18),
-                label: Text(pods == null ? 'Live Music Pods' : 'Live Music Pods · $pods active'),
-              ),
-              const Chip(
-                avatar: Icon(Icons.sports_esports_outlined, size: 18),
-                label: Text('Games Arena'),
-              ),
+          Widget featureChip(IconData icon, String title) => OrbyxGlassPanel(
+            highlight: true, radius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 19, color: gold),
+              const SizedBox(width: 8),
+              Text(title, style: const TextStyle(
+                color: Color(0xFFF5F1E9), fontWeight: FontWeight.w600)),
             ]),
+          );
+          final brand = Column(mainAxisSize: MainAxisSize.min, children: [
+            OrbyxBrandLogo(width: desktop ? 470 : 330),
+            const SizedBox(height: 5),
+            const Text('Find people in your orbit',
+              textAlign: TextAlign.center, style: TextStyle(
+                color: Color(0xFFF4F4FE), fontSize: 20,
+                fontWeight: FontWeight.w700, letterSpacing: .12)),
+            const SizedBox(height: 24),
+            OrbyxGlassPanel(highlight: true, radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.location_on_outlined, color: gold),
+                const SizedBox(width: 9),
+                Flexible(child: Text(region ?? 'Choose a region during signup',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFFF5F1E9),
+                    fontSize: 16, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10,
+              children: [
+                featureChip(Icons.graphic_eq_rounded, 'Live Music Pods'),
+                featureChip(Icons.sports_esports_outlined, 'Games Arena'),
+              ]),
           ]);
           final form = ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Container(
-              padding: EdgeInsets.all(desktop ? 34 : 24),
+              padding: EdgeInsets.all(desktop ? 34 : 18),
               child: AutofillGroup(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_isSignUp ? 'Create your account' : 'Welcome back.',
-                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1)),
-                  const SizedBox(height: 24),
-                  if (!_recovery) TextField(controller: _pinController, enabled: !_isLoading,
-                    keyboardType: TextInputType.number, obscureText:true,
-                    inputFormatters:[FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                    onSubmitted: (_) => _handlePasswordSubmit(),
-                    decoration: const InputDecoration(labelText:'PASS KEY',hintText:'6 digits')),
-                  if (!_recovery) TextButton(
-                    onPressed: _isLoading ? null : () => setState(() => _recovery = true),
-                    child: const Text('Use User ID and password instead'),
-                  ),
-                  if (!_recovery) const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text('After 3 incorrect attempts, sign in using your User ID and password.',
-                      style: TextStyle(fontSize: 12, color: Colors.white70)),
-                  ),
+                  if (!_recovery) ...[
+                    TextField(controller: _pinController, enabled: !_isLoading,
+                      keyboardType: TextInputType.number, obscureText: true,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6)],
+                      onSubmitted: (_) => _handlePasswordSubmit(),
+                      decoration: const InputDecoration(labelText: 'PASS KEY',
+                        hintText: 'Enter your key')),
+                  ],
                   if (_recovery) ...[
                     TextButton.icon(
-                      onPressed: _isLoading ? null : () => setState(() => _recovery = false),
-                      icon: const Icon(Icons.key_outlined),
-                      label: const Text('Back to PASS KEY'),
+                      onPressed: _isLoading ? null : () => setState(() { _recovery = false; _misses = 0; }),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 15),
+                      label: const Text('PASS KEY'),
                     ),
                     TextField(controller: _emailController, enabled: !_isLoading, autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(labelText: 'User ID, username, or email')),
@@ -407,7 +403,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   FilledButton(
                     onPressed: _isLoading ? null : _handlePasswordSubmit,
                     style: FilledButton.styleFrom(backgroundColor: gold,
-                      foregroundColor: const Color(0xFF17101A), minimumSize: const Size.fromHeight(54)),
+                      foregroundColor: const Color(0xFF17101A), minimumSize: const Size.fromHeight(58),
+                      shape: const StadiumBorder(), elevation: 7,
+                      shadowColor: Color(0x77FFCE61)),
                     child: _isLoading
                         ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(_isSignUp ? 'Launch New Ship' : 'Enter Orbit',
@@ -428,7 +426,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   TextButton(
                     onPressed: _isLoading || _switchingSound ? null : _switchMode,
-                    child: Text(_isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'),
+                    child: Text(_isSignUp ? 'Sign in' : 'Join Orbyx',
+                      style: const TextStyle(color: gold, fontWeight: FontWeight.w800,
+                        fontSize: 18)),
                   ),
                 ],
               )),
@@ -436,7 +436,8 @@ class _AuthScreenState extends State<AuthScreen> {
           );
           return Stack(children: [
             Center(child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(desktop ? 48 : 16, 58, desktop ? 48 : 16, 28),
+              padding: EdgeInsets.fromLTRB(desktop ? 48 : 16, desktop ? 48 : 40,
+                desktop ? 48 : 16, 95),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1140),
                 child: desktop
@@ -447,7 +448,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ])
                     : Column(children: [
                         SizedBox(width: 410, child: brand),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 48),
                         form,
                       ]),
               ),
