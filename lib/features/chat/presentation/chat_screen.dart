@@ -1289,10 +1289,6 @@ class _ChatScreenState extends State<ChatScreen> {
                 suffixIcon:IconButton(icon:const Icon(Icons.close),onPressed:(){
                   _searchController.clear();setState((){_searching=false;_search='';});
                 })))),
-          if (_recording) VoiceNoteRecording(
-            onDiscard: () => _finishVoiceNote(cancel: true),
-            onSend: _finishVoiceNote,
-          ),
           if (_isUploadingImage)
             const LinearProgressIndicator(color: Color(0xFF6C63FF), minHeight: 3),
 
@@ -1512,6 +1508,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 onPressed: () => setState(() => _replyTarget = null),
               ),
             ]),
+          if (_recording) VoiceNoteRecording(
+            onDiscard: () => _finishVoiceNote(cancel: true),
+            onSend: _finishVoiceNote,
+          ),
           SafeArea(
             top: false,
             minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
