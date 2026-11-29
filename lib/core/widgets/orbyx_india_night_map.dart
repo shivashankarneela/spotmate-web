@@ -127,13 +127,16 @@ class _OrbyxIndiaNightMapState extends State<OrbyxIndiaNightMap> {
     return ClipRRect(borderRadius: BorderRadius.circular(23),
       child: Stack(children: [
         const Positioned.fill(child: ColoredBox(color: Color(0xFF07142B))),
-        FutureBuilder<List<List<Offset>>>(
-          future: _stateOutlines,
-          builder: (context, snapshot) => Positioned(
-            left: left, top: top, width: mapWidth, height: mapHeight,
-            child: CustomPaint(painter: _GeoPainter(
-              states: snapshot.data ?? const [],
-              hub: selectedPoint, cities: pins.keys.toList()))),
+        Positioned(
+          left: left, top: top, width: mapWidth, height: mapHeight,
+          child: FutureBuilder<List<List<Offset>>>(
+            future: _stateOutlines,
+            builder: (context, snapshot) => CustomPaint(
+              painter: _GeoPainter(
+                states: snapshot.data ?? const [],
+                hub: selectedPoint, cities: pins.keys.toList()),
+              child: const SizedBox.expand()),
+          ),
         ),
         if (pins.isEmpty) const Center(child: Text('Search cities to explore rooms',
           style: TextStyle(color: Color(0xFFC2D2F0)))),
