@@ -114,8 +114,7 @@ class _ChatGameBotCardState extends State<ChatGameBotCard> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Color(0xFF17213B),
-                        fontSize: 14, fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()])),
+                        fontSize: 14, fontWeight: FontWeight.w800)),
                   ),
                 ),
               ),
