@@ -301,7 +301,10 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF050B1D),
-      body: OrbyxCosmicBackground(child: Stack(
+      body: OrbyxCosmicBackground(
+        earthHorizon: _step != _Step.enterPlanet,
+        pureBlack: _step == _Step.enterPlanet,
+        density: .48, child: Stack(
         fit: StackFit.expand,
         children: [
           // Parallax Starfield / Cloud Warp
@@ -408,7 +411,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           'Pick a planet to join its orbit and meet people from around it.',
           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
 
         Expanded(
           child: PageView.builder(
@@ -422,20 +425,20 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               return GestureDetector(
                 onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
                 child: AnimatedScale(
-                  scale: isCurrent ? 1.0 : 0.78,
+                  scale: isCurrent ? 1.0 : 0.84,
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SizedBox(
-                        height: 185,
-                        width: 215,
+                        height: 244,
+                        width: 264,
                         child: RepaintBoundary(child: Center(child:
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 260),
-                            width: isCurrent ? 185 : 164,
-                            height: isCurrent ? 185 : 164,
+                            width: isCurrent ? 234 : 192,
+                            height: isCurrent ? 234 : 192,
                             child: switch (p.name) {
                               'Earth' => Image.asset(
                                 'assets/branding/orbit/orbyx_planet_earth.webp',
@@ -527,7 +530,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         Text('Swipe to explore planets',
           style: TextStyle(color: Colors.white.withValues(alpha: .75),
             fontSize: 12)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: _gold, foregroundColor: _obsidian,
