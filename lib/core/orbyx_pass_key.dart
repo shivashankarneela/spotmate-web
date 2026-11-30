@@ -60,16 +60,24 @@ class OrbyxPassKey {
           : 'Unable to reset PASS KEY. Verify your current password.');
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    if (!await prefs.setString(_deviceKey, token)) {
-      throw StateError('PASS KEY changed, but device linking failed. '
-          'Please sign in with User ID and password.');
+    // The server has already rotated the key. Always sign out even if
+    // local storage fails; password login remains a safe recovery option.
+    var tokenSaved = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      tokenSaved = await prefs.setString(_deviceKey, token);
+    } catch (_) {
+      tokenSaved = false;
     }
 
     try {
       await client.auth.signOut(scope: SignOutScope.global);
     } catch (_) {
       await client.auth.signOut(scope: SignOutScope.local);
+    }
+    if (!tokenSaved) {
+      throw StateError('PASS KEY updated and you were signed out, but device '
+          'linking failed. Sign in with User ID and password.');
     }
   }
 
