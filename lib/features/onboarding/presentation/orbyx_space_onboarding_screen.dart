@@ -199,21 +199,22 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   Widget _art(String name) => Expanded(child: RepaintBoundary(
-    child: TweenAnimationBuilder<double>(
-      duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 1900),
-      tween: Tween(begin: .96, end: 1.0), curve: Curves.easeOutCubic,
-      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (rect) => const RadialGradient(
-          radius: .78,
-          colors: [Colors.white, Colors.white, Color(0xDDFFFFFF), Colors.transparent],
-          stops: [0, .52, .78, 1],
-        ).createShader(rect),
-        child: name == 'parachute' ? _nasaScene('parachute') : Image.asset(
-          'assets/branding/orbit/$name.webp',
-          fit: BoxFit.contain, filterQuality: FilterQuality.high),
-      ),
+    child: AnimatedBuilder(
+      animation: _starCtrl,
+      child: name == 'parachute' ? _nasaScene('parachute') : Image.asset(
+        'assets/branding/orbit/$name.webp',
+        fit: BoxFit.contain, filterQuality: FilterQuality.high),
+      builder: (context, child) {
+        final reduced = MediaQuery.disableAnimationsOf(context);
+        final phase = _starCtrl.value * math.pi * 2;
+        return Transform.translate(
+          offset: reduced ? Offset.zero :
+            Offset(math.sin(phase) * 5.5, math.cos(phase) * 7),
+          child: Transform.rotate(
+            angle: reduced ? 0 : math.sin(phase) * .012,
+            child: child),
+        );
+      },
     ),
   ));
 
@@ -299,7 +300,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _obsidian,
+      backgroundColor: const Color(0xFF050B1D),
       body: OrbyxCosmicBackground(child: Stack(
         fit: StackFit.expand,
         children: [
@@ -322,37 +323,24 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   child: Column(
                     children: [
-                      // Top Header: Orbyx + 4-Step Progress + Sound Mute
-                      Row(
-                        children: [
-                          const Text(
-                            'Orbyx',
-                            style: TextStyle(
-                              color: const Color(0xFFF2F3FE),
-                              fontSize: 23,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: List.generate(4, (i) {
-                              final active = i == _stepIndex;
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                width: active ? 22 : 10,
-                                height: 4,
-                                margin: const EdgeInsets.only(left: 5),
-                                decoration: BoxDecoration(
-                                  color: active
-                                      ? _gold
-                                      : Colors.white.withValues(alpha: 0.25),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                              );
-                            }),
-                          ),
-                            const SizedBox(width: 8),
+                      // One compact header: brand, progress, music.
+                      SizedBox(height: 46, child: Row(children: [
+                        const Text('Orbyx', style: TextStyle(
+                          color: Color(0xFFF6F5FC), fontSize: 22,
+                          fontWeight: FontWeight.w800)),
+                        const SizedBox(width: 12),
+                        Expanded(child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: List.generate(4, (i) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            height: 5, width: i == _stepIndex ? 22 : 13,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: i == _stepIndex ? _gold : const Color(0xFF59647F),
+                              borderRadius: BorderRadius.circular(5)),
+                          )),
+                        )),
+                        const SizedBox(width: 6),
                             IconButton(
                               visualDensity: VisualDensity.compact,
                               icon: Icon(
@@ -362,24 +350,8 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                                 color: _gold,
                                 size: 20,
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _soundMuted = !_soundMuted;
-                                  _sound.isMuted = _soundMuted;
-                                });
-                                widget.onSoundChanged?.call(_soundMuted);
-                                if (_step == _Step.deployCapsule) {
-                                  if (_soundMuted) {
-                                    unawaited(_sound.stopJetLoop());
-                                  } else {
-                                    unawaited(_sound.startJetLoop());
-                                  }
-                                }
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
+                      ])),
+                      const SizedBox(height: 5),
 
                       Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
                         child: SizedBox(height: math.max(box.maxHeight, 560.0), child: AnimatedSwitcher(
@@ -593,7 +565,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         ),
         const SizedBox(height: 22),
         _art('horizon'),
-        const SizedBox(height: 30),
+        const SizedBox(height: 14),
         _NeonDropdown(
           prefix: 'Continent: ',
           value: _continent,
@@ -651,13 +623,21 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
           child: ClipRRect(
             borderRadius: BorderRadius.circular(26),
             child: Stack(fit: StackFit.expand, children: [
-              // A single original rocket image, with subtle cinematic movement.
-              TweenAnimationBuilder<double>(
-                duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 6500),
-                tween: Tween(begin: 1.0, end: 1.035),
-                curve: Curves.easeInOut,
-                builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+              // Approved HD rocket art with subtle upward flight / thrust motion.
+              AnimatedBuilder(
+                animation: _starCtrl,
                 child: _nasaScene('rocket'),
+                builder: (context, child) {
+                  final reduced = MediaQuery.disableAnimationsOf(context);
+                  final phase = _starCtrl.value * math.pi * 2;
+                  return Transform.translate(
+                    offset: reduced ? Offset.zero : Offset(
+                      math.sin(phase * 5) * 1.2, -10 * math.sin(phase)),
+                    child: Transform.scale(
+                      scale: reduced ? 1.0 : 1.035 + .018 * math.sin(phase),
+                      child: child),
+                  );
+                },
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
