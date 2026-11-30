@@ -156,8 +156,7 @@ class _OrbyxCosmicPainter extends CustomPainter {
           .withValues(alpha: .24 + lights.nextDouble() * .64));
     }
     canvas.restore();
-    nebula(Offset(size.width * .94, horizonY + 5), size.width * .24,
-      const Color(0xFFFFB94D));
+    // The Earth glow is rendered by the horizon artwork when enabled.
   }
 
   @override
