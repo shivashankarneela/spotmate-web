@@ -325,7 +325,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
     return Theme(data: dark, child: Scaffold(
       backgroundColor: const Color(0xFF060B1B),
-      body: OrbyxCosmicBackground(child: SafeArea(
+      body: OrbyxCosmicBackground(earthHorizon: false, pureBlack: true,
+        density: .48, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;
@@ -343,13 +344,13 @@ class _AuthScreenState extends State<AuthScreen> {
             ]),
           );
           final brand = Column(mainAxisSize: MainAxisSize.min, children: [
-            OrbyxBrandLogo(width: desktop ? 470 : 330),
+            OrbyxBrandLogo(width: desktop ? 420 : 290),
             const SizedBox(height: 5),
             const Text('Find people in your orbit',
               textAlign: TextAlign.center, style: TextStyle(
                 color: Color(0xFFF4F4FE), fontSize: 20,
                 fontWeight: FontWeight.w700, letterSpacing: .12)),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             OrbyxGlassPanel(highlight: true, radius: 24,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -436,8 +437,8 @@ class _AuthScreenState extends State<AuthScreen> {
           );
           return Stack(children: [
             Center(child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(desktop ? 48 : 16, desktop ? 48 : 40,
-                desktop ? 48 : 16, 95),
+              padding: EdgeInsets.fromLTRB(desktop ? 48 : 16, desktop ? 48 : 22,
+                desktop ? 48 : 16, 32),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1140),
                 child: desktop
@@ -448,7 +449,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ])
                     : Column(children: [
                         SizedBox(width: 410, child: brand),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 28),
                         form,
                       ]),
               ),
