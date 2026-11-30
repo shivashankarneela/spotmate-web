@@ -293,7 +293,11 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     );
 
     if (username != null && mounted) {
-      widget.onAuthorizedLanding(_state, city, username);
+      if (username == '__orbyx_existing_login__') {
+        widget.onAuthorizedLanding('__orbyx_existing_login__', '', '');
+      } else {
+        widget.onAuthorizedLanding(_state, city, username);
+      }
     }
   }
 
@@ -776,7 +780,10 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
   static const _alertRed = Color(0xFFE11D48);
   final _emailCtrl = TextEditingController();
   final _usernameCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _confirmPasswordCtrl = TextEditingController();
   final _passkeyCtrl = TextEditingController();
+  final _confirmPasskeyCtrl = TextEditingController();
 
   bool _obscure = true;
   bool _submitting = false;
@@ -786,13 +793,17 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
   void dispose() {
     _emailCtrl.dispose();
     _usernameCtrl.dispose();
+    _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose();
     _passkeyCtrl.dispose();
+    _confirmPasskeyCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _register() async {
     final email = _emailCtrl.text.trim();
     final username = _usernameCtrl.text.trim();
+    final password = _passwordCtrl.text;
     final passkey = _passkeyCtrl.text;
 
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(email)) {
@@ -803,8 +814,20 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
       setState(() => _error = 'Username must be at least 3 characters.');
       return;
     }
-    if (!isStrongPassword(passkey)) {
+    if (!isStrongPassword(password)) {
       setState(() => _error = passwordRequirements);
+      return;
+    }
+    if (password != _confirmPasswordCtrl.text) {
+      setState(() => _error = 'Passwords do not match.');
+      return;
+    }
+    if (!RegExp(r'^\d{6}$').hasMatch(passkey)) {
+      setState(() => _error = 'Choose a six-digit PASS KEY.');
+      return;
+    }
+    if (passkey != _confirmPasskeyCtrl.text) {
+      setState(() => _error = 'PASS KEY entries do not match.');
       return;
     }
 
@@ -816,8 +839,9 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
     try {
       final response = await Supabase.instance.client.auth.signUp(
         email: email,
-        password: passkey,
+        password: password,
         data: {
+          'orbyx_signup_pass_key': passkey,
           'username': username,
           'name': username,
           'orbit_state': widget.stateName,
@@ -828,7 +852,7 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
       if (response.session == null) {
         await showDialog<void>(context: context, builder: (d) => AlertDialog(
           title: const Text('Check your email'),
-          content: const Text('Confirm your address, then sign in with your recovery password to view your PASS KEY.'),
+          content: const Text('Confirm your email, then sign in with your password. Your chosen PASS KEY is saved to your account.'),
           actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Continue'))]));
       }
       if (mounted) Navigator.of(context).pop(username);
@@ -903,19 +927,44 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
                       _AuthField(controller: _usernameCtrl, hint: 'Username', icon: Icons.alternate_email_rounded),
                       const SizedBox(height: 12),
                       _AuthField(
-                        controller: _passkeyCtrl,
-                        hint: 'Recovery password',
-                        icon: Icons.vpn_key_outlined,
+                        controller: _passwordCtrl,
+                        hint: 'Create password',
+                        icon: Icons.lock_outline_rounded,
                         obscure: _obscure,
                         suffix: IconButton(
                           icon: Icon(
                             _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                            color: Colors.white60,
-                            size: 19,
+                            color: Colors.white60, size: 19,
                           ),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      _AuthField(
+                        controller: _confirmPasswordCtrl,
+                        hint: 'Confirm password',
+                        icon: Icons.lock_reset_rounded,
+                        obscure: _obscure,
+                      ),
+                      const SizedBox(height: 12),
+                      _AuthField(
+                        controller: _passkeyCtrl,
+                        hint: 'Create six-digit PASS KEY',
+                        icon: Icons.pin_outlined,
+                        obscure: true,
+                        numericOnly: true,
+                      ),
+                      const SizedBox(height: 12),
+                      _AuthField(
+                        controller: _confirmPasskeyCtrl,
+                        hint: 'Confirm PASS KEY',
+                        icon: Icons.verified_user_outlined,
+                        obscure: true,
+                        numericOnly: true,
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Use your PASS KEY on a linked device. Your password is available for account recovery.',
+                        style: TextStyle(color: Colors.white70, fontSize: 11.5)),
                       if (_error != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
@@ -937,6 +986,14 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
                           _submitting ? 'Authorizing...' : 'Register & Land in ${widget.cityName} →',
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _submitting ? null : () =>
+                          Navigator.of(context).pop('__orbyx_existing_login__'),
+                        child: const Text('Already have an account? Sign in',
+                          style: TextStyle(color: Color(0xFFFFD679),
+                            fontWeight: FontWeight.w700)),
+                      ),
                       ),
                     ],
                   ),
@@ -956,6 +1013,7 @@ class _AuthField extends StatelessWidget {
     required this.hint,
     required this.icon,
     this.obscure = false,
+    this.numericOnly = false,
     this.suffix,
   });
 
@@ -963,6 +1021,7 @@ class _AuthField extends StatelessWidget {
   final String hint;
   final IconData icon;
   final bool obscure;
+  final bool numericOnly;
   final Widget? suffix;
 
   @override
@@ -970,6 +1029,11 @@ class _AuthField extends StatelessWidget {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      keyboardType: numericOnly ? TextInputType.number : TextInputType.text,
+      inputFormatters: numericOnly
+        ? [FilteringTextInputFormatter.digitsOnly,
+           LengthLimitingTextInputFormatter(6)]
+        : null,
       style: const TextStyle(color: Colors.white, fontSize: 14.5),
       decoration: InputDecoration(
         hintText: hint,
