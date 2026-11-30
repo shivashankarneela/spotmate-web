@@ -100,11 +100,18 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       builder:(sheet)=>SafeArea(child:ListView(shrinkWrap:true,children:[
         const ListTile(title: Text('Manage your account')),
         const _PassKeyTile(),
+        ListTile(
+          leading: const Icon(Icons.lock_reset_rounded, color: Color(0xFFFFD679)),
+          title: const Text('Reset PASS KEY'),
+          subtitle: const Text('Choose a new six-digit key'),
+          onTap: () => Navigator.pop(sheet, 'Reset PASS KEY'),
+        ),
         for(final label in ['Blocked users','Change password','Delete account'])
           ListTile(title:Text(label),onTap:()=>Navigator.pop(sheet,label)),
       ])));
     if (!mounted || action == null) return;
     if (action == 'Blocked users') { await _blockedUsers(); return; }
+    if (action == 'Reset PASS KEY') { await _resetPassKey(); return; }
     final deleting = action == 'Delete account';
     String password = '', confirm = '';
     final ok = await showDialog<bool>(context:context,builder:(dialog)=>StatefulBuilder(
@@ -135,6 +142,104 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(deleting ? 'Account deletion could not be completed.' : 'Could not update password.')));
     } finally { _accountBusy=false; }
+  }
+
+  Future<void> _resetPassKey() async {
+    if (_accountBusy || _supabase.auth.currentUser == null) return;
+
+    final currentPassword = TextEditingController();
+    final newKey = TextEditingController();
+    final confirmKey = TextEditingController();
+    ({String password, String key})? result;
+    try {
+      result = await showDialog<({String password, String key})>(
+        context: context,
+        builder: (dialog) => StatefulBuilder(
+          builder: (context, refresh) {
+            final valid = currentPassword.text.isNotEmpty &&
+                RegExp(r'^\d{6}$').hasMatch(newKey.text) &&
+                newKey.text == confirmKey.text;
+            return AlertDialog(
+              title: const Text('Reset PASS KEY'),
+              content: SingleChildScrollView(child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Your new six-digit PASS KEY will replace the '
+                      'old one. Previous trusted devices will be disconnected, '
+                      'and you will be signed out.'),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: currentPassword,
+                    obscureText: true,
+                    autofillHints: const [AutofillHints.password],
+                    onChanged: (_) => refresh(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Current account password'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: newKey,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6)],
+                    onChanged: (_) => refresh(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'New six-digit PASS KEY'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: confirmKey,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6)],
+                    onChanged: (_) => refresh(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm new PASS KEY'),
+                  ),
+                ],
+              )),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialog),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: valid ? () => Navigator.pop(dialog,
+                    (password: currentPassword.text, key: newKey.text)) : null,
+                  child: const Text('Reset and sign out'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      // Dialog has finished reading controllers; discard passwords from memory.
+      currentPassword.dispose();
+      newKey.dispose();
+      confirmKey.dispose();
+    }
+    if (result == null || !mounted) return;
+
+    setState(() => _accountBusy = true);
+    try {
+      await OrbyxPassKey.resetPassKey(
+        currentPassword: result.password, newKey: result.key);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('PASS KEY updated. Sign in with the new key.')));
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is StateError && error.message is String
+          ? error.message as String
+          : 'Could not reset PASS KEY. Check your account password and connection.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
   }
 
   Future<void> _blockedUsers() async {
