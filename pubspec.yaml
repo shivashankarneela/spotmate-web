@@ -70,6 +70,7 @@ flutter:
   assets:
     - assets/branding/
     - assets/branding/orbit/
+    - assets/branding/orbit/real_planets/
     - assets/arena/
     - assets/sounds/
     - assets/store/
