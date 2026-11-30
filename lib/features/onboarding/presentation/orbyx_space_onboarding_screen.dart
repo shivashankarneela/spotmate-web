@@ -397,72 +397,35 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     );
   }
 
-  // SCREEN 1: Live Scrollable Planets (Mercury -> Pluto)
-  // NASA Scientific Visualization Studio: Our Solar System (ID 30710).
-  // The fixed 3x3 atlas contains Mercury, Venus, Earth / Mars, Jupiter,
-  // Saturn / Uranus, Neptune, Pluto, in that exact row-major order.
-  static const _nasaPlanetAtlas =
-    'https://svs.gsfc.nasa.gov/vis/a030000/a030700/a030710/'
-    'planets3x3_pluto_colorMercury_axis_tilt_NOLABELS_1080p.00001_print.jpg';
-
-  Widget _fallbackPlanet(PlanetSpec p) {
-    // Pure black with a softly shaded sphere. Never display the old
-    // framed/gold-edged illustrations, even when the NASA CDN is unavailable.
-    return Center(child: AspectRatio(
-      aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            center: const Alignment(-.40, -.38),
-            radius: .85,
-            colors: [
-              p.gradientColors.first,
-              p.gradientColors.last,
-              const Color(0xFF020203),
-            ],
-            stops: const [0, .50, 1],
-          ),
-        ),
+  // User-approved transparent HD planet assets, bundled locally to avoid
+  // remote atlas cropping, broken image CDN requests, and rectangular frames.
+  Widget _fallbackPlanet(PlanetSpec planet) => Center(
+    child: AspectRatio(aspectRatio: 1, child: DecoratedBox(
+      decoration: BoxDecoration(shape: BoxShape.circle,
+        gradient: RadialGradient(
+          center: const Alignment(-.35, -.30), radius: .86,
+          colors: [planet.gradientColors.first,
+            planet.gradientColors.last, const Color(0xFF000000)],
+          stops: const [0, .58, 1]),
       ),
-    ));
-  }
+    )),
+  );
 
   Widget _planetArtwork(PlanetSpec planet, int index, {double height = 232}) {
-    // NASA SVS unlabeled solar-system montage. Every planet occupies a
-    // 1/3 by 1/3 tile; black source pixels merge into black app space.
-    // In particular Saturn's rings fit within its complete tile.
-    final tileWidth = height * (16 / 9);
-    final column = index % 3;
-    final row = index ~/ 3;
-    final scaledWidth = tileWidth * 3;
-    final scaledHeight = height * 3;
-    final viewportWidth = math.min(300.0, tileWidth);
-
-    return Container(
-      width: viewportWidth,
+    final asset = 'assets/branding/orbit/real_planets/${planet.name.toLowerCase()}.webp';
+    return SizedBox(
+      width: height,
       height: height,
-      color: Colors.black,
-      child: ClipRect(child: Stack(clipBehavior: Clip.hardEdge, children: [
-        Positioned.fill(child: _fallbackPlanet(planet)),
-        Positioned(
-          left: (viewportWidth - scaledWidth) / 2 +
-              (1 - column) * tileWidth,
-          top: (height - scaledHeight) / 2 +
-              (1 - row) * height,
-          width: scaledWidth,
-          height: scaledHeight,
-          child: Image.network(
-            _nasaPlanetAtlas,
-            width: scaledWidth,
-            height: scaledHeight,
-            fit: BoxFit.fill,
-            filterQuality: FilterQuality.high,
-            gaplessPlayback: true,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-          ),
+      child: RepaintBoundary(
+        child: Image.asset(asset,
+          alignment: Alignment.center,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          gaplessPlayback: true,
+          semanticLabel: '${planet.name} planet in space',
+          errorBuilder: (_, __, ___) => _fallbackPlanet(planet),
         ),
-      ])),
+      ),
     );
   }
 
@@ -576,7 +539,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               fontSize: 12)),
         ),
         const SizedBox(height: 8),
-        const Text('Planet imagery: NASA Scientific Visualization Studio',
+        const Text('Planet imagery: Orbyx HD planet collection',
           style: TextStyle(color: Color(0xFF777E8D), fontSize: 9)),
       ]);
     });
