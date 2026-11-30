@@ -403,44 +403,67 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   // Saturn / Uranus, Neptune, Pluto, in that exact row-major order.
   static const _nasaPlanetAtlas =
     'https://svs.gsfc.nasa.gov/vis/a030000/a030700/a030710/'
-    'planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print.jpg';
+    'planets3x3_pluto_colorMercury_axis_tilt_NOLABELS_1080p.00001_print.jpg';
 
-  Widget _fallbackPlanet(PlanetSpec p) => switch (p.name) {
-    'Earth' => Image.asset('assets/branding/orbit/orbyx_planet_earth.webp',
-      fit: BoxFit.contain, filterQuality: FilterQuality.high),
-    'Mars' => Image.asset('assets/branding/orbit/orbyx_planet_mars.webp',
-      fit: BoxFit.contain, filterQuality: FilterQuality.high),
-    'Saturn' => Image.asset('assets/branding/orbit/orbyx_planet_saturn.webp',
-      fit: BoxFit.contain, filterQuality: FilterQuality.high),
-    _ => Container(
-      decoration: BoxDecoration(shape: BoxShape.circle,
-        gradient: RadialGradient(center: const Alignment(-.28, -.38),
-          colors: p.gradientColors))),
-  };
+  Widget _fallbackPlanet(PlanetSpec p) {
+    // Pure black with a softly shaded sphere. Never display the old
+    // framed/gold-edged illustrations, even when the NASA CDN is unavailable.
+    return Center(child: AspectRatio(
+      aspectRatio: 1,
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: const Alignment(-.40, -.38),
+            radius: .85,
+            colors: [
+              p.gradientColors.first,
+              p.gradientColors.last,
+              const Color(0xFF020203),
+            ],
+            stops: const [0, .50, 1],
+          ),
+        ),
+      ),
+    ));
+  }
 
   Widget _planetArtwork(PlanetSpec planet, int index, {double height = 232}) {
-    // Crop the NASA atlas with one shared transform for all planets.
-    // Its source is 1024x576, so each atlas cell has a 16:9 aspect.
-    final cellWidth = height * (16 / 9);
-    final col = index % 3;
+    // NASA SVS unlabeled solar-system montage. Every planet occupies a
+    // 1/3 by 1/3 tile; black source pixels merge into black app space.
+    // In particular Saturn's rings fit within its complete tile.
+    final tileWidth = height * (16 / 9);
+    final column = index % 3;
     final row = index ~/ 3;
-    return SizedBox(width: 300, height: height, child: ClipRect(
-      child: Stack(clipBehavior: Clip.hardEdge, children: [
+    final scaledWidth = tileWidth * 3;
+    final scaledHeight = height * 3;
+    final viewportWidth = math.min(300.0, tileWidth);
+
+    return Container(
+      width: viewportWidth,
+      height: height,
+      color: Colors.black,
+      child: ClipRect(child: Stack(clipBehavior: Clip.hardEdge, children: [
         Positioned.fill(child: _fallbackPlanet(planet)),
         Positioned(
-          left: 150 - (col + .5) * cellWidth,
-          top: height / 2 - (row + .5) * height,
-          width: cellWidth * 3,
-          height: height * 3,
-          child: Image.network(_nasaPlanetAtlas,
-            fit: BoxFit.fill, filterQuality: FilterQuality.high,
-            loadingBuilder: (context, child, progress) =>
-              progress == null ? child : const SizedBox.shrink(),
-            errorBuilder: (context, error, stack) =>
-              const SizedBox.shrink()),
+          left: (viewportWidth - scaledWidth) / 2 +
+              (1 - column) * tileWidth,
+          top: (height - scaledHeight) / 2 +
+              (1 - row) * height,
+          width: scaledWidth,
+          height: scaledHeight,
+          child: Image.network(
+            _nasaPlanetAtlas,
+            width: scaledWidth,
+            height: scaledHeight,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
         ),
-      ]),
-    ));
+      ])),
+    );
   }
 
   Widget _buildScreen1Planets() {
@@ -452,7 +475,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       return Column(key: const ValueKey('s1'), children: [
         const Text('Choose Your Planet',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Color(0xFFFFE4B0), fontSize: 30,
+          style: TextStyle(color: Colors.white, fontSize: 30,
             fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
         const Text('Pick a planet that represents your space in Orbyx.',
@@ -492,7 +515,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         const SizedBox(height: 4),
         Text(planet.name,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFFFFE7BA),
+          style: const TextStyle(color: Colors.white,
             fontSize: 29, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         const Text('Distance from Sun',
@@ -500,10 +523,10 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.wb_sunny_outlined,
-            size: 19, color: Color(0xFFFFD679)),
+            size: 19, color: Color(0xFFE8EAF2)),
           const SizedBox(width: 8),
           Text(distance,
-            style: const TextStyle(color: Color(0xFFF2D99D),
+            style: const TextStyle(color: Color(0xFFE8EAF2),
               fontWeight: FontWeight.w700, fontSize: 17)),
         ]),
         const SizedBox(height: 12),
