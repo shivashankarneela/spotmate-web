@@ -21,6 +21,12 @@ if [[ "${VERCEL_ENV:-}" == preview && ( "${VERCEL_GIT_COMMIT_REF:-}" == orbyx/de
   backend_flags+=(--dart-define=SUPABASE_URL=https://psifvzftfnfhsvjlskte.supabase.co)
   backend_flags+=(--dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_ShFAURZ3zxK20uIqf1SxAg_QTG63Du3)
 fi
+# Existing Orbyx accounts live on the production Supabase project. The
+# existing-user login review branch intentionally uses the application's
+# production publishable defaults. Never point it at SpotMate-Test.
+if [[ "${VERCEL_ENV:-}" == preview && "${VERCEL_GIT_COMMIT_REF:-}" == orbyx/existing-user-login-production-backend-preview ]]; then
+  echo "Orbyx existing-user login preview: using production account database"
+fi
 flutter build web --release "${backend_flags[@]}" \
   --dart-define="GOOGLE_OAUTH_ENABLED=${GOOGLE_OAUTH_ENABLED:-false}" \
   --dart-define="TENOR_API_KEY=${TENOR_API_KEY:-}" \
