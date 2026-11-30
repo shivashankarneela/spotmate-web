@@ -36,6 +36,8 @@ Deno.serve(async (req) => {
     const auth = createClient(url,anonKey,authOptions);
     const verified = await auth.auth.signInWithPassword({email:user.email,password});
     if(verified.error || verified.data.user?.id !== user.id) return denied();
+    // The temporary password-verification session must not remain active.
+    await auth.auth.signOut({scope:'local'});
 
     // Rotation and device revocation are a single database transaction.
     const {error} = await admin.rpc('reset_orbyx_pass_key_for_user',{
