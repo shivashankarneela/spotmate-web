@@ -341,15 +341,26 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                           )),
                         )),
                         const SizedBox(width: 6),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: Icon(
-                                _soundMuted
-                                    ? Icons.volume_off_rounded
-                                    : Icons.volume_up_rounded,
-                                color: _gold,
-                                size: 20,
-                              ),
+                        IconButton(
+                          tooltip: _soundMuted ? 'Unmute music' : 'Mute music',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(_soundMuted ? Icons.volume_off_rounded
+                            : Icons.volume_up_rounded, color: _gold, size: 22),
+                          onPressed: () {
+                            setState(() {
+                              _soundMuted = !_soundMuted;
+                              _sound.isMuted = _soundMuted;
+                            });
+                            widget.onSoundChanged?.call(_soundMuted);
+                            if (_step == _Step.deployCapsule) {
+                              if (_soundMuted) {
+                                unawaited(_sound.stopJetLoop());
+                              } else {
+                                unawaited(_sound.startJetLoop());
+                              }
+                            }
+                          },
+                        ),
                       ])),
                       const SizedBox(height: 5),
 
