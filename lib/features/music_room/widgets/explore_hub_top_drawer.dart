@@ -52,7 +52,7 @@ class ExploreLongPressTrigger extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: _outline)),
         position: RelativeRect.fromLTRB(point.dx,
-          (point.dy - 255).clamp(0, overlay.size.height),
+          (point.dy - 255).clamp(0.0, overlay.size.height).toDouble(),
           overlay.size.width - point.dx - anchor.size.width,
           overlay.size.height - point.dy),
         items: [
