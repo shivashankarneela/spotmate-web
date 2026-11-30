@@ -980,7 +980,6 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   double _avatarSize(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    if (widget.isCityChat) return min(110.0, width * .24).clamp(72.0, 110.0).toDouble();
     return min(MediaQuery.sizeOf(context).height * .21, width >= 700 ? 168.0 : width * .37).clamp(74.0, 180.0).toDouble();
   }
 
@@ -1724,6 +1723,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   bool _gameExpanded = false;
   Timer? _rulesTimer;
   String? _roundOutcome;
+  Timer? _roundOutcomeTimer;
+  DateTime? _roundOutcomeAt;
   final _games = ChatGameService();
   final _gameVisitStart = DateTime.now().toUtc();
   ChatGameSession? _game;
@@ -1738,12 +1739,31 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       final raw=state['active_session'];
       final latest=raw is Map<String,dynamic>?ChatGameSession.fromJson(raw):null;
       final outcome=state['outcome'];
-      if(mounted)setState((){
-        _game=latest;
-        if(outcome is Map && (DateTime.tryParse(outcome['at'].toString())?.isAfter(_gameVisitStart)??false)) {
-          _roundOutcome=outcome['text']?.toString();
+      if (mounted) setState(() => _game = latest);
+      // A round result is transient and is never pinned above the lobby.
+      // Time is measured from the result event, not from the next poll.
+      if (outcome is Map) {
+        final occurredAt = DateTime.tryParse(outcome['at']?.toString() ?? '')?.toUtc();
+        final message = outcome['text']?.toString().trim();
+        if (occurredAt != null && message != null && message.isNotEmpty &&
+            occurredAt.isAfter(_gameVisitStart) &&
+            occurredAt != _roundOutcomeAt) {
+          _roundOutcomeAt = occurredAt;
+          _roundOutcomeTimer?.cancel();
+          final remaining = const Duration(seconds: 10) -
+              DateTime.now().toUtc().difference(occurredAt);
+          if (mounted) {
+            setState(() => _roundOutcome = remaining > Duration.zero ? message : null);
+            if (remaining > Duration.zero) {
+              _roundOutcomeTimer = Timer(remaining, () {
+                if (mounted && _roundOutcomeAt == occurredAt) {
+                  setState(() => _roundOutcome = null);
+                }
+              });
+            }
+          }
         }
-      });
+      }
       final rows = await _supabase.from('chat_game_announcements').select()
         .eq('room_id',widget.hotspotId).gt('ends_at',_gameVisitStart.toIso8601String()).order('ends_at',ascending:false).limit(2);
       if(mounted)setState((){
@@ -2001,6 +2021,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     _reloadTimer?.cancel();
     _composerFocus.dispose();
     _rulesTimer?.cancel();
+    _roundOutcomeTimer?.cancel();
     _gamePoll?.cancel();
     storeChanges.removeListener(_readEquipment);
     _expiry?.cancel();
@@ -2153,18 +2174,22 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       backgroundColor: const Color(0xFF08142B),
       appBar: AppBar(
         backgroundColor: const Color(0xFF101D35),
+        toolbarHeight: widget.isCityChat ? 46 : null,
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 0),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(28),
             color: const Color(0xDD18253D),
             border: Border.all(color: const Color(0xFFFFD679))),
           child: TextButton.icon(
             onPressed: widget.onPickRegion,
-            icon: const Icon(Icons.location_on_outlined, color: Color(0xFFFFD679)),
+            icon: const Icon(Icons.location_on_outlined,
+              color: Color(0xFFFFD679), size: 18),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0)),
             label: Text(widget.cityRegion!,
               maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFFF5F8FF), fontSize: 14)),
+              style: const TextStyle(color: Color(0xFFF5F8FF), fontSize: 12)),
           ),
         ) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.hotspotName,
@@ -2241,10 +2266,6 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             ]),
           ),
           if (widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
-          if(_roundOutcome case final String outcome)
-            OrbyxGlassPanel(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              highlight: true, child: Text(outcome, textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFF4F6FB), fontWeight: FontWeight.w700))),
           for(final line in _winnerLines) Text(line,textAlign:TextAlign.center),
           if (_game case final game?)
             Column(mainAxisSize: MainAxisSize.min, children: [
@@ -2453,6 +2474,30 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ]),
             ),
           if (!widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
+          if (_roundOutcome case final String outcome)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 3, 10, 5),
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF3223049),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFFD679), width: 1)),
+                  child: Row(children: [
+                    const Icon(Icons.emoji_events_outlined,
+                      color: Color(0xFFFFD679), size: 19),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(outcome, maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13,
+                        color: Color(0xFFF4F6FB), fontWeight: FontWeight.w600))),
+                  ]),
+                ),
+              ),
+            ),
           if (_typingUsers.isNotEmpty) Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
             child:Align(alignment:Alignment.centerLeft,
