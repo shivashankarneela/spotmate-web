@@ -258,7 +258,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     if (!mounted) return;
     setState(() { _deploying = false; _step = _Step.deployCapsule; });
     // Keep the original rocket artwork; do not initialize or play video.
-    await _sound.startJetLoop();
+    if (!_soundMuted) await _sound.startJetLoop();
   }
 
   Future<void> _deployCapsule() async {
@@ -302,8 +302,8 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     return Scaffold(
       backgroundColor: const Color(0xFF050B1D),
       body: OrbyxCosmicBackground(
-        earthHorizon: _step != _Step.enterPlanet,
-        pureBlack: _step == _Step.enterPlanet,
+        earthHorizon: _step == _Step.deployParachute,
+        pureBlack: _step != _Step.deployParachute,
         density: .48, child: Stack(
         fit: StackFit.expand,
         children: [
@@ -583,133 +583,129 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   // SCREEN 2: Live Earth View + Continent/Country Dropdowns
-  Widget _buildScreen2Earth() {
-    return Column(
-      key: const ValueKey('s2'),
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'Lock Coordinates',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 22),
-        _art('horizon'),
-        const SizedBox(height: 14),
-        _NeonDropdown(
-          prefix: 'Continent: ',
-          value: _continent,
-          items: const ['Asia'],
-          borderColor: _cyan,
-          onChanged: (v) => setState(() => _continent = v!),
-        ),
-        const SizedBox(height: 14),
-        _NeonDropdown(
-          prefix: 'Country: ',
-          value: _country,
-          items: const ['India'],
-          borderColor: _magenta,
-          onChanged: (v) => setState(() => _country = v!),
-        ),
-        const SizedBox(height: 24),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _gold,
-            foregroundColor: _obsidian,
-            minimumSize: const Size(double.infinity, 54),
-            shape: const StadiumBorder(),
-          ),
-          onPressed: _launchShip,
-          child: const Text('Launch Ship', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        ),
-      ],
-    );
+  /// Earth-entry art stays inside the real Flutter flow, not on the planet carousel.
+  /// The approved artwork is expected in the bundled Orbyx assets.
+  Widget _entryArtwork({required bool rocket}) {
+    final newPath = rocket
+        ? 'assets/branding/orbit/orbyx_rocket_descent.webp'
+        : 'assets/branding/orbit/orbyx_capsule_india.webp';
+    final previousPath = rocket
+        ? 'assets/branding/orbit/orbyx_rocket_hero.webp'
+        : 'assets/branding/orbit/orbyx_parachute_hero.webp';
+    return Expanded(child: LayoutBuilder(builder: (context, bounds) {
+      final reduced = MediaQuery.disableAnimationsOf(context);
+      return RepaintBoundary(child: AnimatedBuilder(
+        animation: _starCtrl,
+        child: Image.asset(newPath,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (_, __, ___) => Image.asset(previousPath,
+            fit: BoxFit.contain, filterQuality: FilterQuality.high)),
+        builder: (context, child) {
+          final phase = _starCtrl.value * math.pi * 2;
+          final direction = rocket ? 1.0 : .55;
+          final vertical = reduced ? 0.0 : (7 * math.sin(phase)) * direction;
+          return Transform.translate(offset: Offset(0, vertical),
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, .06, .89, 1],
+                colors: [Colors.transparent, Colors.white,
+                  Colors.white, Colors.transparent],
+              ).createShader(rect),
+              child: child,
+            ),
+          );
+        },
+      ));
+    }));
   }
 
-  // SCREEN 3: Deploy Capsule + Altitude 120 km + Jet Sound
+  Widget _entryTitle(String heading, String description) =>
+    Column(children: [
+      Text(heading, textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white,
+          fontSize: 29, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 9),
+      Text(description, textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xFFC4C9D6),
+          fontSize: 13, height: 1.4)),
+      const SizedBox(height: 12),
+    ]);
+
+  Widget _entryLocation(String subtitle) =>
+    Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        color: const Color(0xF0141C2A),
+        border: Border.all(color: const Color(0xFF677D9E)),
+        borderRadius: BorderRadius.circular(24)),
+      child: Row(children: [
+        const Icon(Icons.location_on, color: _gold, size: 27),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('India', style: TextStyle(color: Colors.white,
+              fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(subtitle, style: const TextStyle(
+              color: Color(0xFFBCC6D6), fontSize: 12)),
+          ])),
+        const Icon(Icons.keyboard_arrow_down, color: Color(0xFFBEC8DD)),
+      ]),
+    );
+
+  Widget _entryButton(String title, VoidCallback? onPressed) =>
+    SizedBox(width: double.infinity, child: ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: _gold,
+        foregroundColor: _obsidian,
+        minimumSize: const Size(double.infinity, 54),
+        shape: const StadiumBorder()),
+      onPressed: onPressed,
+      icon: const Icon(Icons.arrow_forward_rounded),
+      label: Text(title, style: const TextStyle(
+        fontSize: 16, fontWeight: FontWeight.w800)),
+    ));
+
+  // SCREEN 2: Rocket descends nose-first toward India's night-side Earth.
+  Widget _buildScreen2Earth() => Column(
+    key: const ValueKey('s2'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _entryTitle('Deploy Rocket',
+        'Your rocket is approaching Earth. Get ready to land and start exploring.'),
+      _entryArtwork(rocket: true),
+      const SizedBox(height: 12),
+      _entryLocation('Landing region'),
+      const SizedBox(height: 14),
+      _entryButton('Deploy & Land', _launchShip),
+    ],
+  );
+
+  // SCREEN 3: Detached capsule close to India, followed by state selection.
   Widget _buildScreen3Capsule() {
     final states = kOrbyxStatesAndCities.keys.toList();
     return Column(
       key: const ValueKey('s3'),
-      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Deploy Capsule',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
-        ),
+        _entryTitle('Capsule Arrival',
+          'Your Orbyx capsule is approaching India. Get ready to begin your journey.'),
+        _entryArtwork(rocket: false),
         const SizedBox(height: 10),
-        TweenAnimationBuilder<double>(duration: const Duration(seconds: 12), tween: Tween(begin: 120.0, end: 8.0), builder: (_, km, __) => Text(
-          'Altitude  ${km.round()} km',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        ),
-        const SizedBox(height: 12),
-        Expanded(child: AnimatedOpacity(
-          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 450),
-          opacity: _deploying ? 0 : 1,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: Stack(fit: StackFit.expand, children: [
-              // Approved HD rocket art with subtle upward flight / thrust motion.
-              AnimatedBuilder(
-                animation: _starCtrl,
-                child: _nasaScene('rocket'),
-                builder: (context, child) {
-                  final reduced = MediaQuery.disableAnimationsOf(context);
-                  final phase = _starCtrl.value * math.pi * 2;
-                  return Transform.translate(
-                    offset: reduced ? Offset.zero : Offset(
-                      math.sin(phase * 5) * 1.2, -10 * math.sin(phase)),
-                    child: Transform.scale(
-                      scale: reduced ? 1.0 : 1.035 + .018 * math.sin(phase),
-                      child: child),
-                  );
-                },
-              ),
-              IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: .20),
-                    Colors.transparent,
-                    const Color(0xFF0A1635).withValues(alpha: .30),
-                  ],
-                  stops: const [0, .52, 1],
-                ),
-              ))),
-            ]),
-          ),
-        )),
-        const SizedBox(height: 30),
         _NeonDropdown(
           prefix: 'State: ',
           value: _state,
           items: states,
           borderColor: _gold,
-          onChanged: (v) => setState(() => _state = v!),
+          onChanged: (value) => setState(() => _state = value!),
         ),
-        const SizedBox(height: 20),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFFFE18C), Color(0xFFF8B836)]),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              foregroundColor: _obsidian,
-              minimumSize: const Size(double.infinity, 54),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: _deploying ? null : _deployCapsule,
-            child: const Text('Deploy Capsule', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          ),
-        ),
+        const SizedBox(height: 12),
+        _entryButton('Deploy Capsule',
+          _deploying ? null : () { _deployCapsule(); }),
       ],
     );
   }
