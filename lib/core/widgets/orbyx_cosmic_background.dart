@@ -8,20 +8,22 @@ class OrbyxCosmicBackground extends StatelessWidget {
     super.key,
     required this.child,
     this.earthHorizon = true,
+    this.pureBlack = false,
     this.density = .75,
   });
 
   final Widget child;
   final bool earthHorizon;
+  final bool pureBlack;
   final double density;
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const ColoredBox(color: Color(0xFF050B1D)),
+      ColoredBox(color: pureBlack ? Colors.black : const Color(0xFF050B1D)),
       Positioned.fill(child: RepaintBoundary(child: CustomPaint(
-        painter: _OrbyxCosmicPainter(horizon: false, density: density)))),
+        painter: _OrbyxCosmicPainter(horizon: false, density: density, pureBlack: pureBlack)))),
       if (earthHorizon)
         Positioned(
           bottom: 0, left: 0, right: 0,
@@ -90,12 +92,14 @@ class OrbyxGlassPanel extends StatelessWidget {
 }
 
 class _OrbyxCosmicPainter extends CustomPainter {
-  const _OrbyxCosmicPainter({required this.horizon, required this.density});
+  const _OrbyxCosmicPainter({required this.horizon, required this.density, required this.pureBlack});
   final bool horizon;
   final double density;
+  final bool pureBlack;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (!pureBlack) {
     final bounds = Offset.zero & size;
     canvas.drawRect(bounds, Paint()..shader = const LinearGradient(
       colors: [Color(0xFF060B1B), Color(0xFF101A38), Color(0xFF060A1B)],
@@ -118,6 +122,7 @@ class _OrbyxCosmicPainter extends CustomPainter {
     nebula(Offset(size.width * .84, size.height * .72), size.width * .48,
       const Color(0xFF571B9A));
 
+    }
     final random = math.Random(31572);
     for (var i = 0; i < (145 * density).round(); i++) {
       final x = random.nextDouble() * size.width;
@@ -157,5 +162,5 @@ class _OrbyxCosmicPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _OrbyxCosmicPainter old) =>
-    old.horizon != horizon || old.density != density;
+    old.horizon != horizon || old.density != density || old.pureBlack != pureBlack;
 }
