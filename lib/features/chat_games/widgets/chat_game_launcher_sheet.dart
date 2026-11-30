@@ -137,7 +137,7 @@ class ChatGameLauncherSheet extends StatelessWidget {
                               style: const TextStyle(
                                 color: _primaryText,
                                 fontSize: 15,
-                                fontWeight: FontWeight.w750,
+                                fontWeight: FontWeight.w700,
                               )),
                             const SizedBox(height: 3),
                             Text(plugin.type.subtitle,
