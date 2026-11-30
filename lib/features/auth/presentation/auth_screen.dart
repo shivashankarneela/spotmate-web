@@ -122,6 +122,14 @@ class _AuthScreenState extends State<AuthScreen> {
           },
           onAuthorizedLanding: (state,city,_) => Navigator.pop(route,(state:state,city:city)))));
       if (!mounted || destination == null) return;
+      if (destination.state == '__orbyx_existing_login__') {
+        setState(() {
+          _recovery = true;
+          _misses = 3;
+          _pinController.clear();
+        });
+        return;
+      }
       await _saveOrbit(destination.state,destination.city);
       if (_supabase.auth.currentSession != null) {
         await OrbyxPassKey.enroll();
