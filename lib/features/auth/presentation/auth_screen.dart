@@ -384,6 +384,18 @@ class _AuthScreenState extends State<AuthScreen> {
                       onSubmitted: (_) => _handlePasswordSubmit(),
                       decoration: const InputDecoration(labelText: 'PASS KEY',
                         hintText: 'Enter your key')),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _isLoading ? null : () => setState(() {
+                          _recovery = true;
+                          _pinController.clear();
+                        }),
+                        child: const Text('Sign in with User ID and password',
+                          style: TextStyle(color: Color(0xFFFFD679),
+                            fontSize: 12)),
+                      ),
+                    ),
                   ],
                   if (_recovery) ...[
                     TextButton.icon(
