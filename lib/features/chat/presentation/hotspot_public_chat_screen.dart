@@ -980,6 +980,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   double _avatarSize(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    if (widget.isCityChat) return min(110.0, width * .24).clamp(72.0, 110.0).toDouble();
     return min(MediaQuery.sizeOf(context).height * .21, width >= 700 ? 168.0 : width * .37).clamp(74.0, 180.0).toDouble();
   }
 
@@ -1072,8 +1073,22 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 5, 4, 0),
           child: Row(children: [
-            Expanded(child: Text('In this room · ${_roomPeople.length}',
-              style: Theme.of(context).textTheme.labelLarge)),
+            Expanded(child: Text(widget.hotspotName,
+              overflow: TextOverflow.ellipsis, maxLines: 1,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800,
+                color: Color(0xFFF7F9FE)))),
+            if (widget.isCityChat) Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xFF15253B)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.circle, color: Color(0xFF37D69B), size: 9),
+                const SizedBox(width: 5),
+                Text('${_roomPeople.length} online',
+                  style: const TextStyle(color: Color(0xFFDDE8F3), fontSize: 11)),
+              ])),
+            const SizedBox(width: 5),
             if (myIndex >= 0 && _enabledProps.isNotEmpty)
               PopupMenuButton<String>(
                 tooltip: 'Arrange lobby items',
@@ -2204,29 +2219,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       ),
       body: Column(
         children: [
-          if (widget.isCityChat)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 3, 14, 3),
-              child: Row(children: [
-                Expanded(child: Text(widget.hotspotName,
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 18, color: Color(0xFFF8F8FD),
-                    fontWeight: FontWeight.w800))),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFF172741),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: const Color(0xFF647A96))),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.circle, color: Color(0xFF40D69B), size: 9),
-                    const SizedBox(width: 5),
-                    Text('${_roomPeople.length} online',
-                      style: const TextStyle(color: Color(0xFFD4DEEC), fontSize: 12)),
-                  ])),
-              ]),
-            ),
           if (widget.isCityChat && _cityBanner != 'none')
-            Padding(padding: const EdgeInsets.all(6),
-              child: Text(_styleOptions['banner']?[_cityBanner] ?? '')),
+            const SizedBox.shrink(),
           if (!widget.isCityChat) Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
