@@ -165,12 +165,32 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isValidEmail(String email) =>
       RegExp(r'^[^ @]+@[^ @]+[.][^ @]+$').hasMatch(email);
 
+  void _showInvalidPassKey() {
+    if (!mounted) return;
+    final attempts = _misses + 1;
+    setState(() {
+      _misses = attempts;
+      _recovery = attempts >= 3;
+      _pinController.clear();
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text('Invalid PASS KEY',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        backgroundColor: Color(0xFFB42332),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ));
+  }
+
   Future<void> _handlePasswordSubmit() async {
     if (_isLoading) return;
     final handle = _emailController.text.trim();
     final pin = _pinController.text;
     if (!_recovery && !RegExp(r'^\d{6}$').hasMatch(pin)) {
-      _showMessage('Enter your six-digit PASS KEY.');
+      _showInvalidPassKey();
       return;
     }
     if (_recovery && (handle.isEmpty || _passwordController.text.isEmpty)) {
@@ -190,10 +210,11 @@ class _AuthScreenState extends State<AuthScreen> {
         if (mounted) setState(() { _misses = 0; _pinController.clear(); });
         try { await OrbyxPassKey.enroll(); } catch (_) {}
       } else {
-        // A missing trusted-device token is not an incorrect passkey attempt.
+        // The login view remains PASS KEY-only for the first three attempts.
+        // An unlinked device cannot validate a key, so offer password
+        // recovery on the third unsuccessful submission.
         if (!await OrbyxPassKey.hasTrustedDevice()) {
-          if (mounted) setState(() { _recovery = true; _pinController.clear(); });
-          if (mounted) _showMessage('This device is not linked. Sign in with your User ID and password.');
+          _showInvalidPassKey();
           return;
         }
         final signedIn = await OrbyxPassKey.login(pin);
@@ -201,15 +222,7 @@ class _AuthScreenState extends State<AuthScreen> {
         if (signedIn) {
           setState(() { _misses = 0; _pinController.clear(); });
         } else {
-          final attempts = _misses + 1;
-          setState(() {
-            _misses = attempts;
-            _recovery = attempts >= 3;
-            _pinController.clear();
-          });
-          _showMessage(_recovery
-              ? 'Three incorrect PASS KEY attempts. Sign in with your User ID and password.'
-              : 'Incorrect PASS KEY. ${3 - attempts} attempts remaining.');
+          _showInvalidPassKey();
         }
       }
     } catch (_) {
@@ -384,18 +397,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       onSubmitted: (_) => _handlePasswordSubmit(),
                       decoration: const InputDecoration(labelText: 'PASS KEY',
                         hintText: 'Enter your key')),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: _isLoading ? null : () => setState(() {
-                          _recovery = true;
-                          _pinController.clear();
-                        }),
-                        child: const Text('Sign in with User ID and password',
-                          style: TextStyle(color: Color(0xFFFFD679),
-                            fontSize: 12)),
-                      ),
-                    ),
                   ],
                   if (_recovery) ...[
                     TextButton.icon(
