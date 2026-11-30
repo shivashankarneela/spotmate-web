@@ -185,7 +185,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     super.initState();
     _sound = widget.jetSound ?? JetSoundHook();
     _soundMuted = _sound.isMuted;
-    _planetPageCtrl = PageController(initialPage: 2, viewportFraction: 0.64);
+    _planetPageCtrl = PageController(initialPage: 2, viewportFraction: 0.77);
     _starCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 24))
       ..repeat();
   }
@@ -398,171 +398,165 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   }
 
   // SCREEN 1: Live Scrollable Planets (Mercury -> Pluto)
-  Widget _buildScreen1Planets() {
-    return Column(
-      key: const ValueKey('s1'),
-      children: [
-        const Text(
-          'Choose Your Planet',
-          style: TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Pick a planet to join its orbit and meet people from around it.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
-        ),
-        const SizedBox(height: 8),
+  // NASA Scientific Visualization Studio: Our Solar System (ID 30710).
+  // The fixed 3x3 atlas contains Mercury, Venus, Earth / Mars, Jupiter,
+  // Saturn / Uranus, Neptune, Pluto, in that exact row-major order.
+  static const _nasaPlanetAtlas =
+    'https://svs.gsfc.nasa.gov/vis/a030000/a030700/a030710/'
+    'planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print.jpg';
 
-        Expanded(
-          child: PageView.builder(
-            scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
-            controller: _planetPageCtrl,
-            itemCount: kSolarSystemPlanets.length,
-            onPageChanged: (idx) => setState(() { _activePlanetIdx = idx; _rejectionToast = null; }),
-            itemBuilder: (_, idx) {
-              final p = kSolarSystemPlanets[idx];
-              final isCurrent = idx == _activePlanetIdx;
-              return GestureDetector(
-                onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
-                child: AnimatedScale(
-                  scale: isCurrent ? 1.0 : 0.84,
+  Widget _fallbackPlanet(PlanetSpec p) => switch (p.name) {
+    'Earth' => Image.asset('assets/branding/orbit/orbyx_planet_earth.webp',
+      fit: BoxFit.contain, filterQuality: FilterQuality.high),
+    'Mars' => Image.asset('assets/branding/orbit/orbyx_planet_mars.webp',
+      fit: BoxFit.contain, filterQuality: FilterQuality.high),
+    'Saturn' => Image.asset('assets/branding/orbit/orbyx_planet_saturn.webp',
+      fit: BoxFit.contain, filterQuality: FilterQuality.high),
+    _ => Container(
+      decoration: BoxDecoration(shape: BoxShape.circle,
+        gradient: RadialGradient(center: const Alignment(-.28, -.38),
+          colors: p.gradientColors))),
+  };
+
+  Widget _planetArtwork(PlanetSpec planet, int index, {double height = 232}) {
+    // Crop the NASA atlas with one shared transform for all planets.
+    // Its source is 1024x576, so each atlas cell has a 16:9 aspect.
+    final cellWidth = height * (16 / 9);
+    final col = index % 3;
+    final row = index ~/ 3;
+    return SizedBox(width: 300, height: height, child: ClipRect(
+      child: Stack(clipBehavior: Clip.hardEdge, children: [
+        Positioned.fill(child: _fallbackPlanet(planet)),
+        Positioned(
+          left: 150 - (col + .5) * cellWidth,
+          top: height / 2 - (row + .5) * height,
+          width: cellWidth * 3,
+          height: height * 3,
+          child: Image.network(_nasaPlanetAtlas,
+            fit: BoxFit.fill, filterQuality: FilterQuality.high,
+            loadingBuilder: (context, child, progress) =>
+              progress == null ? child : const SizedBox.shrink(),
+            errorBuilder: (context, error, stack) =>
+              const SizedBox.shrink()),
+        ),
+      ]),
+    ));
+  }
+
+  Widget _buildScreen1Planets() {
+    final planet = kSolarSystemPlanets[_activePlanetIdx];
+    final distance = planet.isHabitable ? '149.6M km from Sun' : planet.subtitle;
+    return LayoutBuilder(builder: (context, area) {
+      final compact = area.maxHeight < 590;
+      final heroHeight = compact ? 178.0 : 232.0;
+      return Column(key: const ValueKey('s1'), children: [
+        const Text('Choose Your Planet',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFFFFE4B0), fontSize: 30,
+            fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        const Text('Pick a planet that represents your space in Orbyx.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFFC7C8CF), fontSize: 13)),
+        const SizedBox(height: 10),
+        Expanded(child: PageView.builder(
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch,
+              PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
+          controller: _planetPageCtrl,
+          itemCount: kSolarSystemPlanets.length,
+          onPageChanged: (index) => setState(() {
+            _activePlanetIdx = index;
+            _rejectionToast = null;
+          }),
+          itemBuilder: (context, index) {
+            final current = kSolarSystemPlanets[index];
+            final selected = _activePlanetIdx == index;
+            return Semantics(
+              label: current.name, selected: selected,
+              child: GestureDetector(
+                onTap: selected
+                  ? () => _onPlanetTapped(current)
+                  : () => _moveToPlanet(index),
+                child: Center(child: AnimatedScale(
+                  scale: selected ? 1.0 : .75,
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        height: 244,
-                        width: 264,
-                        child: RepaintBoundary(child: Center(child:
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 260),
-                            width: isCurrent ? 234 : 192,
-                            height: isCurrent ? 234 : 192,
-                            child: switch (p.name) {
-                              'Earth' => Image.asset(
-                                'assets/branding/orbit/orbyx_planet_earth.webp',
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high),
-                              'Mars' => Image.asset(
-                                'assets/branding/orbit/orbyx_planet_mars.webp',
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high),
-                              'Saturn' => Image.asset(
-                                'assets/branding/orbit/orbyx_planet_saturn.webp',
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high),
-                              _ => Container(
-                                decoration: BoxDecoration(shape: BoxShape.circle,
-                                  gradient: RadialGradient(center: const Alignment(-.3, -.4),
-                                    colors: p.gradientColors),
-                                  boxShadow: [BoxShadow(
-                                    color: p.gradientColors.first.withValues(alpha: .35),
-                                    blurRadius: 18)]),
-                              ),
-                            },
-                          ),
-                        )),
-                      ),
-                      const SizedBox(height: 13),
-                      Text(
-                        p.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        p.subtitle,
-                        style: TextStyle(
-                          color: p.isHabitable ? _gold : Colors.white60,
-                          fontSize: 13,
-                          fontWeight: p.isHabitable ? FontWeight.w700 : FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: OrbyxGlassPanel(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(children: [
-              const Icon(Icons.public_rounded, color: _gold, size: 28),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(kSolarSystemPlanets[_activePlanetIdx].name,
-                    style: const TextStyle(color: Colors.white,
-                      fontSize: 17, fontWeight: FontWeight.w800)),
-                  Text(kSolarSystemPlanets[_activePlanetIdx].isHabitable
-                      ? 'A vibrant planet of diverse cultures, ideas, and people.'
-                      : kSolarSystemPlanets[_activePlanetIdx].subtitle,
-                    style: const TextStyle(color: Color(0xFFCAD4E9),fontSize: 12)),
-                ])),
-            ]),
-          )),
+                  child: RepaintBoundary(child:
+                    _planetArtwork(current, index, height: heroHeight)),
+                )),
+              ),
+            );
+          },
+        )),
+        const SizedBox(height: 4),
+        Text(planet.name,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFFFFE7BA),
+            fontSize: 29, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('Distance from Sun',
+          style: TextStyle(fontSize: 12, color: Color(0xFFB8BCC7))),
+        const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
-            onPressed: _activePlanetIdx == 0 ? null : () => _moveToPlanet(_activePlanetIdx - 1)),
-          for (var i = 0; i < kSolarSystemPlanets.length; i++)
-            Semantics(button: true, selected: i == _activePlanetIdx, label: kSolarSystemPlanets[i].name,
-              child: InkWell(onTap: () => _moveToPlanet(i),
-                child: SizedBox(width: 18, height: 38, child: Center(child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  width: i == _activePlanetIdx ? 14 : 5, height: 5,
-                  decoration: BoxDecoration(
-                    color: i == _activePlanetIdx ? _gold : const Color(0xFF929DB8),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: i == _activePlanetIdx ? const [BoxShadow(color: _gold, blurRadius: 10)] : null,
-                  ),
-                ))))),
-          IconButton(tooltip: 'Next planet', icon: const Icon(Icons.chevron_right),
-            onPressed: _activePlanetIdx == kSolarSystemPlanets.length - 1
-              ? null : () => _moveToPlanet(_activePlanetIdx + 1)),
+          const Icon(Icons.wb_sunny_outlined,
+            size: 19, color: Color(0xFFFFD679)),
+          const SizedBox(width: 8),
+          Text(distance,
+            style: const TextStyle(color: Color(0xFFF2D99D),
+              fontWeight: FontWeight.w700, fontSize: 17)),
         ]),
-        Text('Swipe to explore planets',
-          style: TextStyle(color: Colors.white.withValues(alpha: .75),
-            fontSize: 12)),
-        const SizedBox(height: 8),
-        SizedBox(width: double.infinity, child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: _gold, foregroundColor: _obsidian,
-            minimumSize: const Size.fromHeight(48),
-            shape: const StadiumBorder()),
-          onPressed: () => _onPlanetTapped(kSolarSystemPlanets[_activePlanetIdx]),
-          label: Text('Continue with ${kSolarSystemPlanets[_activePlanetIdx].name}',
-            style: const TextStyle(fontWeight: FontWeight.w800)),
-          icon: const Icon(Icons.arrow_forward_rounded))),
-        // Planet Rejection Toast
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          child: _rejectionToast == null
-              ? const SizedBox(height: 18)
-              : Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        const SizedBox(height: 12),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var i = 0; i < kSolarSystemPlanets.length; i++)
+            InkWell(onTap: () => _moveToPlanet(i),
+              child: Padding(padding: const EdgeInsets.all(7),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: i == _activePlanetIdx ? 10 : 7,
+                  height: i == _activePlanetIdx ? 10 : 7,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                  ),
-                  child: Text(
-                    _rejectionToast!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                  ),
-                ),
+                    color: i == _activePlanetIdx
+                      ? _gold : const Color(0xFF53565F),
+                    shape: BoxShape.circle),
+                ))),
+        ]),
+        const SizedBox(height: 3),
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.swipe_rounded, color: Color(0xFFC9AA75), size: 17),
+          SizedBox(width: 8),
+          Text('Swipe to explore planets',
+            style: TextStyle(color: Color(0xFFB8BCC7), fontSize: 12)),
+        ]),
+        const SizedBox(height: 16),
+        SizedBox(width: double.infinity, child: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: _gold,
+            foregroundColor: const Color(0xFF111111),
+            minimumSize: Size.fromHeight(compact ? 46 : 55),
+            shape: const StadiumBorder()),
+          onPressed: () => _onPlanetTapped(planet),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(child: Text('Continue with ${planet.name}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800,
+                fontSize: 16))),
+            const SizedBox(width: 10),
+            const Icon(Icons.arrow_forward_rounded),
+          ]),
+        )),
+        if (_rejectionToast != null) Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Text(_rejectionToast!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFFFFD679),
+              fontSize: 12)),
         ),
-      ],
-    );
+        const SizedBox(height: 8),
+        const Text('Planet imagery: NASA Scientific Visualization Studio',
+          style: TextStyle(color: Color(0xFF777E8D), fontSize: 9)),
+      ]);
+    });
   }
 
   // SCREEN 2: Live Earth View + Continent/Country Dropdowns
