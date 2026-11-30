@@ -6,6 +6,7 @@ import 'package:spotmate/core/widgets/orbyx_cosmic_background.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import '../../chat/presentation/chat_space_backdrop.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -875,7 +876,7 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: BoxConstraints(maxWidth: 420, maxHeight: MediaQuery.sizeOf(context).height * .83),
             decoration: BoxDecoration(
               color: const Color(0xEE14111B),
               borderRadius: BorderRadius.circular(26),
@@ -986,6 +987,7 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
                           _submitting ? 'Authorizing...' : 'Register & Land in ${widget.cityName} →',
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
+                      ),
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: _submitting ? null : () =>
@@ -993,7 +995,6 @@ class _AuthorizationRequiredDialogState extends State<_AuthorizationRequiredDial
                         child: const Text('Already have an account? Sign in',
                           style: TextStyle(color: Color(0xFFFFD679),
                             fontWeight: FontWeight.w700)),
-                      ),
                       ),
                     ],
                   ),
