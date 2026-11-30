@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'package:spotmate/core/orbyx_pass_key.dart';
 import 'email_verification_tile.dart';
 import 'my_photos_screen.dart';
@@ -101,7 +102,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         const ListTile(title: Text('Manage your account')),
         const _PassKeyTile(),
         ListTile(
-          leading: const Icon(Icons.lock_reset_rounded, color: Color(0xFFFFD679)),
+          leading: const Icon(Icons.lock_reset_rounded, color: OrbyxPalette.accent),
           title: const Text('Reset PASS KEY'),
           subtitle: const Text('Choose a new six-digit key'),
           onTap: () => Navigator.pop(sheet, 'Reset PASS KEY'),
@@ -462,10 +463,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     )['name'];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1C263B),
+      backgroundColor: OrbyxPalette.cream,
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit profile' : 'Account'),
-        backgroundColor: const Color(0xFF1C263B),
+        backgroundColor: OrbyxPalette.cream,
         actions: [
           if (!_isEditing && widget.notificationsAction != null) widget.notificationsAction!,
           if (!_isEditing)
@@ -578,11 +579,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.badge, size: 18, color: Color(0xFFFFCF80)),
+                  const Icon(Icons.badge, size: 18, color: OrbyxPalette.accent),
                   const SizedBox(width: 6),
                   Text(
                     'User ID: ${_spotmateId ?? "SM-XXXXXX"}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFFFCF80)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: OrbyxPalette.accent),
                   ),
                   const SizedBox(width: 8),
                   InkWell(
@@ -594,7 +595,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         );
                       }
                     },
-                    child: const Icon(Icons.copy, size: 16, color: Color(0xFFFFCF80)),
+                    child: const Icon(Icons.copy, size: 16, color: OrbyxPalette.accent),
                   ),
                 ],
               ),
@@ -645,38 +646,38 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               const FriendsPreview(),
               const SizedBox(height: 16),
               Card(
-                color: const Color(0xFF283650),
+                color: OrbyxPalette.surface,
                 shape: RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),
                 child: Padding(
                   padding:const EdgeInsets.all(18),
                   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                     const Row(children:[
-                      Icon(Icons.account_balance_wallet_outlined,color:Color(0xFFD7EFE5)),
+                      Icon(Icons.account_balance_wallet_outlined,color:OrbyxPalette.accent),
                       SizedBox(width:10),
-                      Text('Wallet',style:TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.bold)),
+                      Text('Wallet',style:TextStyle(color:OrbyxPalette.ink,fontSize:16,fontWeight:FontWeight.bold)),
                     ]),
                     const SizedBox(height:10),
                     Text('${_walletBalance ?? '—'} SC',
-                      style: const TextStyle(color:Color(0xFFD7EFE5),fontSize:30,fontWeight:FontWeight.w800)),
+                      style: const TextStyle(color:OrbyxPalette.accent,fontSize:30,fontWeight:FontWeight.w800)),
                     const SizedBox(height:14),
                     OutlinedButton.icon(
                       onPressed:()=>Navigator.push(context,MaterialPageRoute(
                         builder:(_)=>const SpotmateRechargeScreen())),
-                      icon:const Icon(Icons.add_card,color:Color(0xFFD7EFE5)),
-                      label:const Text('Recharge options',style:TextStyle(color:Colors.white)),
+                      icon:const Icon(Icons.add_card,color:OrbyxPalette.accent),
+                      label:const Text('Recharge options',style:TextStyle(color:OrbyxPalette.ink)),
                     ),
                     const SizedBox(height:14),
-                    const Text('Recent activity',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w700)),
+                    const Text('Recent activity',style:TextStyle(color:OrbyxPalette.ink,fontWeight:FontWeight.w700)),
                     if(_walletHistory.isEmpty) const Padding(
                       padding:EdgeInsets.only(top:6),child:Text('No transactions yet',
-                      style:TextStyle(color:Colors.white70))),
+                      style:TextStyle(color:OrbyxPalette.muted))),
                     ..._walletHistory.take(4).map((tx)=>Padding(
                       padding:const EdgeInsets.only(top:8),
                       child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
                         Expanded(child:Text(tx['description']?.toString() ?? tx['transaction_type'].toString(),
-                          style:const TextStyle(color:Colors.white70,fontSize:12),maxLines:1,overflow:TextOverflow.ellipsis)),
+                          style:const TextStyle(color:OrbyxPalette.muted,fontSize:12),maxLines:1,overflow:TextOverflow.ellipsis)),
                         Text('${(tx['amount'] as num).toInt()>0?'+':''}${tx['amount']} SC',
-                          style:const TextStyle(color:Color(0xFFD7EFE5),fontWeight:FontWeight.bold)),
+                          style:const TextStyle(color:OrbyxPalette.accent,fontWeight:FontWeight.bold)),
                       ]),
                     )),
                   ]),
@@ -780,7 +781,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text('Sign Out'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFFCF80),
+                  foregroundColor: OrbyxPalette.accent,
                   side: const BorderSide(color: Color(0xFFF0DBE1)),
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
@@ -803,10 +804,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFFFFCF80)),
+          Icon(icon, size: 20, color: OrbyxPalette.accent),
           const SizedBox(width: 12),
-          Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFD2DBE8))),
-          Expanded(child: Text(value, style: const TextStyle(color: Color(0xFFF0F3F8)))),
+          Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold, color: OrbyxPalette.muted)),
+          Expanded(child: Text(value, style: const TextStyle(color: OrbyxPalette.ink))),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'chat_space_backdrop.dart';
 import 'chat_photo_editor.dart';
 import 'voice_note_controls.dart';
@@ -1067,7 +1068,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: const Color(0xFF191F33),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFFD881), width: 1.5)),
+        border: Border.all(color: OrbyxPalette.accent, width: 1.5)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 5, 4, 0),
@@ -2051,7 +2052,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
   };
   static const _styleCosts = {'palette': 10, 'background': 15, 'banner': 20};
   static const _styleLabels = {'palette': 'Room palette', 'background': 'Background', 'banner': 'Welcome banner'};
-  static const _paletteColors = {'teal': Color(0xFFA8325C), 'navy': Color(0xFF315477), 'charcoal': Color(0xFF39434B)};
+  static const _paletteColors = {'teal': OrbyxPalette.accent, 'navy': Color(0xFF315477), 'charcoal': Color(0xFF39434B)};
   static const _backgroundColors = {'paper': Color(0xFFFFF8F8), 'mist': Color(0xFFF1F5F5), 'sand': Color(0xFFF5EFE4)};
 
   String _purchaseId() {
@@ -2124,7 +2125,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ),
               child: Align(alignment: Alignment.centerLeft, child: Chip(
                 backgroundColor: (_paletteColors[category == 'palette' ? option : _cityPalette] ??
-                    const Color(0xFFA8325C)).withValues(alpha: .13),
+                    OrbyxPalette.accent).withValues(alpha: .13),
                 label: Text(category == 'banner' && option != 'none'
                     ? _styleOptions['banner']![option]! : 'Hello, everyone'),
               )),
@@ -2158,10 +2159,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFFF0F3FA);
+    const ink = OrbyxPalette.ink;
     const mint = Colors.white;
     final themeAccent=widget.isCityChat
-        ? (_paletteColors[_cityPalette] ?? const Color(0xFFA8325C))
+        ? (_paletteColors[_cityPalette] ?? OrbyxPalette.accent)
         : _roomTheme=='mint'
         ? const Color(0xFF176D5B)
         : _roomTheme=='sunset'
@@ -2171,32 +2172,32 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             : const Color(0xFF7654A4);
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: const Color(0xFF08142B),
+      backgroundColor: OrbyxPalette.cream,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101D35),
+        backgroundColor: OrbyxPalette.surface,
         toolbarHeight: widget.isCityChat ? 46 : null,
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 0),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(28),
-            color: const Color(0xDD18253D),
-            border: Border.all(color: const Color(0xFFFFD679))),
+            color: OrbyxPalette.cream,
+            border: Border.all(color: OrbyxPalette.accent)),
           child: TextButton.icon(
             onPressed: widget.onPickRegion,
             icon: const Icon(Icons.location_on_outlined,
-              color: Color(0xFFFFD679), size: 18),
+              color: OrbyxPalette.accent, size: 18),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0)),
             label: Text(widget.cityRegion!,
               maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFFF5F8FF), fontSize: 12)),
+              style: const TextStyle(color: OrbyxPalette.ink, fontSize: 12)),
           ),
         ) : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.hotspotName,
               maxLines: 1, overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           Text('${_roomPeople.length} online',
-              style: const TextStyle(fontSize: 12, color: Color(0xFFCAD5E8))),
+              style: const TextStyle(fontSize: 12, color: OrbyxPalette.muted)),
         ]),
         actions:[
           if (widget.isCityChat) ...[
@@ -2249,10 +2250,10 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           if (!widget.isCityChat) Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            color: const Color(0xFF202A41),
+            color: OrbyxPalette.surface,
             child:Row(children:[
               Icon(_isRoomLocked?Icons.lock_rounded:Icons.workspace_premium_rounded,
-                color:const Color(0xFFB9821C),size:20),
+                color:OrbyxPalette.accent,size:20),
               SizedBox(width: 9),
               const SizedBox(width:5),
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -2295,8 +2296,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           Expanded(
             child: Stack(fit:StackFit.expand,children:[
               const OrbyxCosmicBackground(earthHorizon: false,
-                density: .22, child: SizedBox.expand()),
-              const IgnorePointer(child: ColoredBox(color: Color(0xBB0A142A))),
+                child: SizedBox.expand()),
               _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
@@ -2385,8 +2385,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                     margin: const EdgeInsets.only(bottom: 5),
                                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                                     decoration: BoxDecoration(
-                                      color: mine ? const Color(0xF02C3B62) : const Color(0xF021304E),
-                                      border: Border.all(color: const Color(0xFF7E92B7)),
+                                      color: mine ? OrbyxPalette.peach : OrbyxPalette.surface,
+                                      border: Border.all(color: OrbyxPalette.border),
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                     child: Column(
@@ -2399,13 +2399,13 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                                             Text(mine ? 'You' : name,
                                               style: TextStyle(color: mine
-                                                  ? const Color(0xFFFFD679)
-                                                  : const Color(0xFF92DEFF),
+                                                  ? OrbyxPalette.accent
+                                                  : OrbyxPalette.ink,
                                                 fontWeight: FontWeight.w800, fontSize: 13)),
                                             if(senderId==_roomOwnerId)...[
                                               const SizedBox(width:5),
                                               const Text('OWNER',style:TextStyle(
-                                                color:Color(0xFFB9821C),fontSize:10,
+                                                color:OrbyxPalette.accent,fontSize:10,
                                                 fontWeight:FontWeight.w900)),
                                             ],
                                           ]),
@@ -2446,7 +2446,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                         if (time.isNotEmpty) ...[
                                           const SizedBox(height: 1),
                                           Text(time, style: const TextStyle(
-                                              fontSize: 11, color: Color(0xFFB9C8DF))),
+                                              fontSize: 11, color: OrbyxPalette.muted)),
                                         ],
                                       ],
                                     ),
@@ -2483,17 +2483,17 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xF3223049),
+                    color: OrbyxPalette.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFFFD679), width: 1)),
+                    border: Border.all(color: OrbyxPalette.accent, width: 1)),
                   child: Row(children: [
                     const Icon(Icons.emoji_events_outlined,
-                      color: Color(0xFFFFD679), size: 19),
+                      color: OrbyxPalette.accent, size: 19),
                     const SizedBox(width: 8),
                     Expanded(child: Text(outcome, maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13,
-                        color: Color(0xFFF4F6FB), fontWeight: FontWeight.w600))),
+                        color: OrbyxPalette.ink, fontWeight: FontWeight.w600))),
                   ]),
                 ),
               ),
@@ -2522,8 +2522,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: const Color(0xFF1C2B49), borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: const Color(0xFF6881AE), width: 1.2)),
+                decoration: BoxDecoration(color: OrbyxPalette.surface, borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: OrbyxPalette.border, width: 1.2)),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',
                     visualDensity: VisualDensity.compact,
@@ -2562,8 +2562,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                     onStart: _startVoice,
                     onFinish: _finishVoice,
                     child: IconButton.filled(tooltip: send ? 'Send message' : 'Hold to record voice note',
-                    style: IconButton.styleFrom(backgroundColor: const Color(0xFFFFD679),
-                      foregroundColor: const Color(0xFF08142B)),
+                    style: IconButton.styleFrom(backgroundColor: OrbyxPalette.coral,
+                      foregroundColor: OrbyxPalette.ink),
                     onPressed: _sending || _mediaBusy || _recording ? null : send ? _send : _startVoice,
                     icon: Icon(send ? Icons.send_rounded : Icons.mic_none)),
                   );

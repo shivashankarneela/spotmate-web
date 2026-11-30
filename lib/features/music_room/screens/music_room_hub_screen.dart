@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'package:flutter/material.dart';
 import '../models/music_room_models.dart';
 import '../services/music_room_service.dart';
@@ -200,7 +201,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
+              color: OrbyxPalette.border,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
@@ -251,7 +252,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF19192C),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: OrbyxPalette.border),
                 ),
                 child: Column(
                   children: [
@@ -286,7 +287,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF19192C),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: OrbyxPalette.border),
                   ),
                   child: Row(
                     children: [
@@ -336,7 +337,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF19192C),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: OrbyxPalette.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +349,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                   const SizedBox(height: 6),
                   Text(
                     widget.isTv ? '• 30 mins — 5 SC\n• 1 hour — 10 SC\n• Share the room code to invite friends\n• Everyone can change the live channel' : '• 30 mins — 5 SC\n• 1 hour — 10 SC\n• Share the room code to invite friends\n• Everyone can use !play and playback controls',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.5),
+                    style: TextStyle(fontSize: 13, color: OrbyxPalette.muted, height: 1.5),
                   ),
                 ],
               ),
@@ -421,7 +422,7 @@ class _TabPill extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 13.5,
-            color: selected ? const Color(0xFF251D42) : const Color(0xFF475569),
+            color: selected ? const Color(0xFF251D42) : OrbyxPalette.muted,
           ),
         ),
       ),

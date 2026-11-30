@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:spotmate/core/orbyx_pass_key.dart';
@@ -328,26 +329,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFFFD679);
-    final dark = ThemeData(
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(seedColor: gold, brightness: Brightness.dark),
-      useMaterial3: true,
-      inputDecorationTheme: InputDecorationThemeData(
-        filled: true,
-        fillColor: const Color(0xEF111B34),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28)),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
-          borderSide: const BorderSide(color: Color(0xFF7187B4), width: 1.2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
-      ),
-    );
-    return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF060B1B),
-      body: OrbyxCosmicBackground(earthHorizon: false, pureBlack: true,
-        density: .48, child: SafeArea(
+    const gold = OrbyxPalette.accent;
+    return Scaffold(
+      body: OrbyxCosmicBackground(earthHorizon: false, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;
@@ -361,7 +345,7 @@ class _AuthScreenState extends State<AuthScreen> {
               Icon(icon, size: 19, color: gold),
               const SizedBox(width: 8),
               Text(title, style: const TextStyle(
-                color: Color(0xFFF5F1E9), fontWeight: FontWeight.w600)),
+                color: OrbyxPalette.ink, fontWeight: FontWeight.w600)),
             ]),
           );
           final brand = Column(mainAxisSize: MainAxisSize.min, children: [
@@ -369,7 +353,7 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 5),
             const Text('Find people in your orbit',
               textAlign: TextAlign.center, style: TextStyle(
-                color: Color(0xFFF4F4FE), fontSize: 20,
+                color: OrbyxPalette.muted, fontSize: 20,
                 fontWeight: FontWeight.w700, letterSpacing: .12)),
             const SizedBox(height: 18),
             OrbyxGlassPanel(highlight: true, radius: 24,
@@ -379,7 +363,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(width: 9),
                 Flexible(child: Text(region ?? 'Choose a region during signup',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFFF5F1E9),
+                  style: const TextStyle(color: OrbyxPalette.ink,
                     fontSize: 16, fontWeight: FontWeight.w600))),
               ]),
             ),
@@ -393,17 +377,29 @@ class _AuthScreenState extends State<AuthScreen> {
           final form = ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Container(
-              padding: EdgeInsets.all(desktop ? 34 : 18),
+              padding: EdgeInsets.all(desktop ? 34 : 22),
+              decoration: BoxDecoration(
+                color: OrbyxPalette.surface,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [BoxShadow(
+                  color: OrbyxPalette.shadow, blurRadius: 28, offset: Offset(0, 9),
+                )],
+              ),
               child: AutofillGroup(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Text(_isSignUp ? 'Create Your Orbit' : 'Sign In',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    )),
+                  const SizedBox(height: 20),
                   if (!_recovery) ...[
                     TextField(controller: _pinController, enabled: !_isLoading,
                       keyboardType: TextInputType.number, obscureText: true,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(6)],
                       onSubmitted: (_) => _handlePasswordSubmit(),
-                      decoration: const InputDecoration(labelText: 'PASS KEY',
+                      decoration: const InputDecoration(labelText: 'Passkey',
                         hintText: 'Enter your key')),
                   ],
                   if (_recovery) ...[
@@ -424,10 +420,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: _isLoading ? null : _handlePasswordSubmit,
-                    style: FilledButton.styleFrom(backgroundColor: gold,
-                      foregroundColor: const Color(0xFF17101A), minimumSize: const Size.fromHeight(58),
-                      shape: const StadiumBorder(), elevation: 7,
-                      shadowColor: Color(0x77FFCE61)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                     child: _isLoading
                         ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(_isSignUp ? 'Launch New Ship' : 'Enter Orbit',
@@ -484,7 +477,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ]);
         }),
       )),
-    ));
+    );
   }
 
 }
@@ -543,7 +536,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFF8F8),
+    backgroundColor: OrbyxPalette.cream,
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -557,13 +550,13 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.lock_reset_rounded, color: Color(0xFFA8325C), size: 48),
+                    const Icon(Icons.lock_reset_rounded, color: OrbyxPalette.accent, size: 48),
                     const SizedBox(height: 16),
                     const Text('Create a new password', textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF392733))),
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: OrbyxPalette.ink)),
                     const SizedBox(height: 8),
                     const Text('Choose a strong password for your Orbyx account.',
-                      textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF746B74))),
+                      textAlign: TextAlign.center, style: TextStyle(color: OrbyxPalette.muted)),
                     const SizedBox(height: 24),
                     TextField(
                       controller: _password,

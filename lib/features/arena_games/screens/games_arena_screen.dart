@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import '../space_shooter/space_shooter_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -213,7 +214,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFC5BAD7),
+                      color: OrbyxPalette.muted,
                     ),
                   ),
                 ],
@@ -242,7 +243,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFA8325C),
+                    backgroundColor: OrbyxPalette.accent,
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Send Invite'),
@@ -273,7 +274,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
         title: const Text(
           'Games Arena',
           style: TextStyle(
-            color: Color(0xFFF4EEFF),
+            color: OrbyxPalette.ink,
             fontWeight: FontWeight.w800,
             fontSize: 20,
           ),
@@ -286,7 +287,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
               icon: const Icon(Icons.person_search_rounded, size: 18),
               label: const Text('Challenge by ID'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFF4EEFF),
+                foregroundColor: OrbyxPalette.ink,
                 side: const BorderSide(color: Color(0xFFD5E6DB)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               ),
@@ -339,7 +340,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                       selectedColor: const Color(0xFFFEF3C7),
                       labelStyle: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: active ? const Color(0xFFB45309) : const Color(0xFFA8325C),
+                        color: active ? const Color(0xFFB45309) : OrbyxPalette.accent,
                       ),
                       onSelected: (_) => setState(() => _selectedStakeSc = sc),
                     );
@@ -364,7 +365,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFC5BAD7),
+                  color: OrbyxPalette.muted,
                 ),
               ),
               const SizedBox(height: 12),
@@ -399,7 +400,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(color: Color(0xFFA8325C)),
+                    const CircularProgressIndicator(color: OrbyxPalette.accent),
                     const SizedBox(height: 16),
                     Text(
                       'Finding ${_queuedGame?.title ?? "match"} opponent...',
@@ -409,7 +410,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                     const SizedBox(height: 6),
                     Text(
                       _isWagerMode ? 'Stake: $_selectedStakeSc SC' : 'Free Play (0 SC)',
-                      style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                      style: const TextStyle(color: OrbyxPalette.muted, fontSize: 13),
                     ),
                     const SizedBox(height: 16),
                     TextButton(
@@ -446,7 +447,7 @@ class _ModeTab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFA8325C) : Colors.transparent,
+          color: selected ? OrbyxPalette.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -454,7 +455,7 @@ class _ModeTab extends StatelessWidget {
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13.5,
-            color: selected ? Colors.white : const Color(0xFFA8325C),
+            color: selected ? Colors.white : OrbyxPalette.accent,
           ),
         ),
       ),

@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'package:spotmate/features/store/presentation/store_screen.dart';
 import '../../../core/widgets/horizontal_swipe_action.dart';
 import 'dart:async';
@@ -95,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       border: Border.all(
-        color: selected ? const Color(0xFFA8325C) : Colors.transparent,
+        color: selected ? OrbyxPalette.accent : Colors.transparent,
         width: 2,
       ),
     ),
@@ -450,7 +451,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Padding(padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
               child: Row(children: [
-                const Icon(Icons.notifications_outlined, color: Color(0xFFA8325C), size: 18),
+                const Icon(Icons.notifications_outlined, color: OrbyxPalette.accent, size: 18),
                 const SizedBox(width: 8),
                 Expanded(child: Text('Orbyx · ${_notifications.length} new',
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
@@ -524,7 +525,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(15),
           gradient: LinearGradient(colors: selected
-              ? const [Color(0xFFC75778), Color(0xFFA8325C), Color(0xFF7D365F)]
+              ? const [Color(0xFFC75778), OrbyxPalette.accent, Color(0xFF7D365F)]
               : const [Color(0xFFBA5477), Color(0xFF993C64)]),
         ),
         child: const Icon(Icons.explore_rounded, color: Colors.white, size: 22),
@@ -579,9 +580,9 @@ class _HomeScreenState extends State<HomeScreen> {
             currentIndex: _currentIndex,
             onTap: _selectTab,
             type: BottomNavigationBarType.fixed,
-            backgroundColor: const Color(0xFF151B2D),
-            selectedItemColor: const Color(0xFFFFD881),
-            unselectedItemColor: const Color(0xFFC9CFE0),
+            backgroundColor: OrbyxPalette.cream,
+            selectedItemColor: OrbyxPalette.accent,
+            unselectedItemColor: OrbyxPalette.muted,
             items: [
               BottomNavigationBarItem(
                 icon: exploreIcon(false),

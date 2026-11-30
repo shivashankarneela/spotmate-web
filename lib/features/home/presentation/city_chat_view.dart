@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/room_presence.dart';
 import '../../../core/optional_column.dart';
@@ -207,7 +208,7 @@ class _CityChatViewState extends State<CityChatView> {
     final matches = _cities.where((city) =>
       '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
     return Scaffold(
-      backgroundColor: const Color(0xFF071129),
+      backgroundColor: OrbyxPalette.cream,
       body: OrbyxCosmicBackground(child: SafeArea(child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 780;
         final map = OrbyxIndiaNightMap(cities: _cities, selected: destination, onSelect: _selectDestination);
@@ -215,7 +216,7 @@ class _CityChatViewState extends State<CityChatView> {
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(destination == null ? 'Choose a city' : '${destination['name']} · ${destination['state']}',
-              style: const TextStyle(color: Color(0xFFFFD881), fontSize: 24, fontWeight: FontWeight.bold)),
+              style: const TextStyle(color: OrbyxPalette.accent, fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             if (destination != null) FutureBuilder<List<Map<String, dynamic>>>(
               future: _destinationRooms,
@@ -226,13 +227,13 @@ class _CityChatViewState extends State<CityChatView> {
                 if (snapshot.hasError) return const Text('Rooms are temporarily unavailable.');
                 return Column(children: [
                   for (final room in snapshot.data ?? <Map<String, dynamic>>[])
-                    Card(color: const Color(0xFF253655), child: ListTile(
-                      leading: const Icon(Icons.forum_outlined, color: Color(0xFF83E5F0)),
+                    Card(color: OrbyxPalette.surface, child: ListTile(
+                      leading: const Icon(Icons.forum_outlined, color: OrbyxPalette.accent),
                       title: Text(room['name'].toString(),
-                        style: const TextStyle(color: Color(0xFFF7FAFF), fontWeight: FontWeight.w700)),
+                        style: const TextStyle(color: OrbyxPalette.ink, fontWeight: FontWeight.w700)),
                       subtitle: Text(room['is_city_chat'] == true ? 'City chat' : 'Community room',
-                        style: const TextStyle(color: Color(0xFFB9C9E0))),
-                      trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFD679)),
+                        style: const TextStyle(color: OrbyxPalette.muted)),
+                      trailing: const Icon(Icons.chevron_right, color: OrbyxPalette.accent),
                       onTap: () => _openDestinationRoom(room),
                     )),
                 ]);
@@ -240,12 +241,12 @@ class _CityChatViewState extends State<CityChatView> {
             ),
             if (_error case final error?) Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(error, style: const TextStyle(color: Color(0xFFFFB6B6))),
+              child: Text(error, style: const TextStyle(color: OrbyxPalette.accent)),
             ),
             const SizedBox(height: 10),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFFD881), foregroundColor: const Color(0xFF171C2D),
+                backgroundColor: OrbyxPalette.coral, foregroundColor: OrbyxPalette.ink,
                 minimumSize: const Size.fromHeight(48)),
               onPressed: _loading ? null : destination == null ? _loadCities : () => _enter(destination),
               icon: const Icon(Icons.arrow_downward),
@@ -280,11 +281,11 @@ class _CityChatViewState extends State<CityChatView> {
             const Padding(padding: EdgeInsets.only(top: 12, bottom: 4),
               child: Column(children: [
                 Text('INDIA AT NIGHT', textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFF4F6FD), fontSize: 28,
+                  style: TextStyle(color: OrbyxPalette.ink, fontSize: 28,
                     fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                 SizedBox(height: 3),
                 Text('Explore India’s cities, join live rooms',
-                  style: TextStyle(color: Color(0xFFB9CBE3), fontSize: 13)),
+                  style: TextStyle(color: OrbyxPalette.muted, fontSize: 13)),
               ])),
             if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(flex: 3, child: SizedBox(height: 680, child: map)),
@@ -514,7 +515,7 @@ class _CityOrbitMap extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(clipBehavior: Clip.hardEdge, children: [
-        const Positioned.fill(child: ColoredBox(color: Color(0xFF111B2F))),
+        const Positioned.fill(child: ColoredBox(color: OrbyxPalette.cream)),
         Positioned.fill(child: CustomPaint(
           painter: _OrbitMapPainter(focus, pins.keys.toList()))),
         // Complete India silhouette (Wikimedia Commons, CC BY-SA 3.0).
@@ -523,7 +524,7 @@ class _CityOrbitMap extends StatelessWidget {
           child: IgnorePointer(child: Image.network(
             'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/India_outline.svg/960px-India_outline.svg.png',
             fit: BoxFit.fill, filterQuality: FilterQuality.high,
-            color: const Color(0xFF365778),
+            color: OrbyxPalette.border,
             colorBlendMode: BlendMode.srcIn,
             errorBuilder: (_, __, ___) => CustomPaint(
               painter: _IndiaFallbackPainter()),
@@ -537,8 +538,8 @@ class _CityOrbitMap extends StatelessWidget {
             child: IconButton(
               tooltip: entry.value['name'].toString(),
               isSelected: entry.value == selected,
-              icon: const Icon(Icons.circle, size: 11, color: Color(0xFF83E5F0)),
-              selectedIcon: const Icon(Icons.adjust, size: 28, color: Color(0xFFFFD881)),
+              icon: const Icon(Icons.circle, size: 11, color: OrbyxPalette.accent),
+              selectedIcon: const Icon(Icons.adjust, size: 28, color: OrbyxPalette.accent),
               onPressed: () => onSelect(entry.value),
             ),
           ),
@@ -547,13 +548,13 @@ class _CityOrbitMap extends StatelessWidget {
             left: (leftInset + focus.dx * mapWidth - 50).clamp(6.0, box.maxWidth - 120).toDouble(),
             top: (topInset + focus.dy * mapHeight + 23).clamp(6.0, box.maxHeight - 35).toDouble(),
             child: IgnorePointer(child: Text(selected!['name'].toString(),
-              style: const TextStyle(color: Color(0xFFFFD881), fontSize: 17,
+              style: const TextStyle(color: OrbyxPalette.accent, fontSize: 17,
                 fontWeight: FontWeight.bold,
                 shadows: [Shadow(blurRadius: 12, color: Color(0xFFFFBD52))]))),
           ),
         const Positioned(bottom: 8, right: 10, child: IgnorePointer(
           child: Text('Outline: Wikimedia Commons · CC BY-SA 3.0',
-            style: TextStyle(fontSize: 9, color: Color(0xFF8396B4))))),
+            style: TextStyle(fontSize: 9, color: OrbyxPalette.muted)))),
       ]),
     );
   });

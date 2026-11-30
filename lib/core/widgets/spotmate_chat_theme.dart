@@ -1,3 +1,5 @@
+import 'orbyx_theme.dart';
+
 import 'package:flutter/material.dart';
 
 /// Per-device visual preference, stored separately for every conversation.
@@ -16,11 +18,11 @@ class SpotmateChatTheme {
 
   static const defaultTheme = SpotmateChatTheme(
     key: 'nordic_slate', name: 'Orbyx Space', subtitle: 'Soft midnight navy with violet accents',
-    background: Color(0xFF202C45), header: Color(0xFF2B3957),
-    outgoing: Color(0xFF61519E), incoming: Color(0xFF31415F),
-    text: Color(0xFFF0EBFF), outgoingText: Colors.white,
-    secondaryText: Color(0xFFD0D9EB), composer: Color(0xFF2B3957),
-    accent: Color(0xFFC4A6FF),
+    background: OrbyxPalette.cream, header: OrbyxPalette.surface,
+    outgoing: OrbyxPalette.peach, incoming: OrbyxPalette.surface,
+    text: OrbyxPalette.ink, outgoingText: OrbyxPalette.ink,
+    secondaryText: OrbyxPalette.muted, composer: OrbyxPalette.surface,
+    accent: OrbyxPalette.accent,
   );
 
   static const choices = <SpotmateChatTheme>[

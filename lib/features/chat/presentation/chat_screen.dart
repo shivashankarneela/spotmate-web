@@ -1333,7 +1333,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
       body: _chatTheme.key == SpotmateChatTheme.defaultTheme.key
-          ? ChatSpaceBackdrop(night: true, child: _buildConversation(visibleMessages, myId))
+          ? ChatSpaceBackdrop(child: _buildConversation(visibleMessages, myId))
           : _buildConversation(visibleMessages, myId),
     );
   }
