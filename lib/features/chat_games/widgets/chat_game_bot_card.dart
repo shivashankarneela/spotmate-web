@@ -102,7 +102,21 @@ class _ChatGameBotCardState extends State<ChatGameBotCard> {
                 child: Semantics(
                   label: '$seconds seconds remaining',
                   excludeSemantics: true,
-                  child: Text('${seconds}s', style: const TextStyle(fontSize: 11)),
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 55),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5EAF3),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF8B98AD))),
+                    child: Text('${seconds}s',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF17213B),
+                        fontSize: 14, fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()])),
+                  ),
                 ),
               ),
           ]),
@@ -143,11 +157,23 @@ class _ChatGameBotCardState extends State<ChatGameBotCard> {
               child: TextButton(
                 onPressed: widget.onRequestHint,
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(44, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: const Color(0xFFE8ECF5),
+                  foregroundColor: const Color(0xFF1D325C),
+                  disabledForegroundColor: const Color(0xFF36435B),
+                  minimumSize: const Size(78, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  shape: RoundedRectangleBorder(
+                    side: const BorderSide(color: Color(0xFF8B98AD)),
+                    borderRadius: BorderRadius.circular(14)),
+                  tapTargetSize: MaterialTapTargetSize.padded,
                 ),
-                child: const Text('Hint'),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.lightbulb_outline, size: 17),
+                  SizedBox(width: 5),
+                  Text('Hint', style: TextStyle(
+                    color: Color(0xFF1D325C),
+                    fontSize: 13, fontWeight: FontWeight.w800)),
+                ]),
               ),
             ),
 
