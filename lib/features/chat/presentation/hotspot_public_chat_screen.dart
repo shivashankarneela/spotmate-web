@@ -1341,13 +1341,22 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       if (!_initialRoomLoaded || _messages.isEmpty) {
         final rows = await _readMessages();
         final ids = rows.map((row) => row['id'].toString()).toSet();
-        final reactions = await _readReactions(ids);
         if (!mounted) return;
         setState(() {
-          _applyRows(rows, {}, reactions, ids);
+          _applyRows(rows, {}, [], {});
           _olderCursor = rows.lastOrNull;
           _hasOlder = rows.length == _pageSize && rows.every(_visibleMessage);
+          _initialRoomLoaded = true;
+          _loading = false;
+          _loadError = null;
         });
+        try {
+          final reactions = await _readReactions(ids);
+          if (mounted) setState(() => _applyRows([], {}, reactions, ids));
+        } catch (_) {
+          // Reactions can be refreshed independently of the conversation.
+        }
+        return;
       } else {
         final oldest = _olderCursor ?? _messages.first;
         final remaining = _messagesById.keys.toSet();

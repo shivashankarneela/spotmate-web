@@ -172,6 +172,57 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _recording = false;
   bool _searching = false;
   String _search = '';
+  Timer? _searchDebounce;
+  Future<List<Map<String, dynamic>>>? _searchResults;
+
+  void _updateSearch(String value) {
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    setState(() {
+      _search = query;
+      _searchResults = null;
+    });
+    if (query.isEmpty) return;
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) {
+        setState(() => _searchResults = _readMessageHistory(search: query));
+      }
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> _readMessageHistory({String? search}) async {
+    final collected = <Map<String, dynamic>>[];
+    const batchSize = 200;
+    Map<String, dynamic>? cursor;
+    while (mounted) {
+      final rows = await selectOptionalColumn(
+        'reply_to',
+        'id, sender_id, message, image_url, attachment_path, attachment_name, attachment_type, created_at, read_at, reply_to',
+        (fields) {
+          var query = _supabase.from('messages').select(fields)
+              .eq('conversation_id', widget.conversationId);
+          if (search == null) {
+            query = query.or('image_url.not.is.null,attachment_path.not.is.null');
+          }
+          if (cursor != null) {
+            final time = cursor!['created_at'];
+            final id = cursor!['id'];
+            query = query.or('created_at.lt.$time,and(created_at.eq.$time,id.lt.$id)');
+          }
+          return query.order('created_at', ascending: false)
+              .order('id', ascending: false).limit(batchSize);
+        },
+      );
+      if (search != null && search != _search) return [];
+      final term = search?.toLowerCase();
+      collected.addAll(rows.where((row) => term == null ||
+          (row['message']?.toString().toLowerCase().contains(term) ?? false) ||
+          (row['attachment_name']?.toString().toLowerCase().contains(term) ?? false)));
+      if (rows.length < batchSize) break;
+      cursor = rows.last;
+    }
+    return collected;
+  }
   String? _playingMessage;
   String? _currentPhoto;
   String? _currentName;
@@ -522,30 +573,56 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _fetchMessages() async {
-    final myId = _supabase.auth.currentUser?.id;
-    if (myId == null) return;
+  static const _messagePageSize = 30;
+  Map<String, dynamic>? _messageCursor;
+  bool _hasOlderMessages = false;
+  bool _readingMessagePage = false;
+
+  Future<void> _fetchMessages({bool older = false}) async {
+    if (_supabase.auth.currentUser == null || _readingMessagePage) return;
+    final cursor = older ? _messageCursor : null;
+    if (older && (!_hasOlderMessages || cursor == null)) return;
+    setState(() => _readingMessagePage = true);
+    final previousIds = _messages.map((message) => message['id']).toSet();
 
     try {
       final response = await selectOptionalColumn(
         'reply_to',
         'id, sender_id, message, image_url, attachment_path, attachment_name, attachment_type, created_at, read_at, reply_to',
-        (fields) => _supabase.from('messages').select(fields)
-            .eq('conversation_id', widget.conversationId)
-            .order('created_at', ascending: true),
+        (fields) {
+          var query = _supabase.from('messages').select(fields)
+              .eq('conversation_id', widget.conversationId);
+          if (cursor != null) {
+            final time = cursor['created_at'];
+            final id = cursor['id'];
+            query = query.or('created_at.lt.$time,and(created_at.eq.$time,id.lt.$id)');
+          }
+          return query.order('created_at', ascending: false)
+              .order('id', ascending: false).limit(_messagePageSize);
+        },
       );
-
-      if (mounted) {
-        setState(() {
-          _messages.clear();
-          _messages.addAll(List<Map<String, dynamic>>.from(response));
-          _isLoading = false;
-        });
-        _scrollToBottom();
-      }
-
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
+      if (!mounted) return;
+      final page = List<Map<String, dynamic>>.from(response);
+      setState(() {
+        if (!older) {
+          _messages.removeWhere((message) => previousIds.contains(message['id']));
+        }
+        final currentIds = _messages.map((message) => message['id']).toSet();
+        _messages.insertAll(0, page.reversed.where((message) => currentIds.add(message['id'])));
+        _messageCursor = page.isEmpty ? cursor : page.last;
+        _hasOlderMessages = page.length == _messagePageSize;
+        _isLoading = false;
+      });
+      unawaited(_loadReactions());
+      if (!older) _scrollToBottom();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load messages. Try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _readingMessagePage = false);
     }
   }
 
@@ -771,13 +848,22 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showSharedMedia() {
-    final shared = _messages.where((m) =>
-      m['image_url'] != null || m['attachment_path'] != null).toList();
+    final media = _readMessageHistory();
     showModalBottomSheet<void>(context: context, showDragHandle:true,
       builder: (ctx) => SafeArea(child: SizedBox(height: 400,
         child: Column(children:[
           const ListTile(title: Text('Shared media and files')),
-          Expanded(child: shared.isEmpty
+          Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: media,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Center(child: Text('Could not load shared media.'));
+              }
+              final shared = snapshot.data;
+              if (shared == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return shared.isEmpty
             ? const Center(child: Text('No shared media yet.'))
             : ListView.builder(itemCount: shared.length,
                 itemBuilder: (ctx,i) {
@@ -793,7 +879,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       _openAttachment(path,voice:m['attachment_type']=='voice',
                         id:m['id'].toString());
                     });
-                })),
+                });
+            },
+          )),
         ]))));
   }
 
@@ -828,23 +916,28 @@ class _ChatScreenState extends State<ChatScreen> {
         .subscribe((state, _) {
           if (state == RealtimeSubscribeStatus.subscribed) _loadReactions();
         });
-    _loadReactions();
   }
 
   Future<void> _loadReactions() async {
     final version = ++_reactionRequest;
     try {
+      final ids = _messages.map((message) => message['id'].toString()).toList();
       final results = <Map<String, dynamic>>[];
+      const batchSize = 100;
       const pageSize = 500;
-      for (var start = 0; mounted && version == _reactionRequest; start += pageSize) {
-        final rows = await _supabase.from('direct_message_reactions')
-            .select('message_id,user_id,reaction')
-            .eq('conversation_id', widget.conversationId)
-            .not('reaction', 'is', null)
-            .order('message_id').order('user_id')
-            .range(start, start + pageSize - 1);
-        results.addAll(rows);
-        if (rows.length < pageSize) break;
+      for (var offset = 0; offset < ids.length; offset += batchSize) {
+        final batch = ids.skip(offset).take(batchSize).toList();
+        for (var start = 0; mounted && version == _reactionRequest; start += pageSize) {
+          final rows = await _supabase.from('direct_message_reactions')
+              .select('message_id,user_id,reaction')
+              .eq('conversation_id', widget.conversationId)
+              .inFilter('message_id', batch)
+              .not('reaction', 'is', null)
+              .order('message_id').order('user_id')
+              .range(start, start + pageSize - 1);
+          results.addAll(rows);
+          if (rows.length < pageSize) break;
+        }
       }
       if (mounted && version == _reactionRequest) {
         setState(() => _reactions = results);
@@ -1211,6 +1304,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _recorder.stop();
     _recorder.dispose();
     _player.dispose();
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _presenceRefreshTimer?.cancel();
     _composerFocus.dispose();
@@ -1229,11 +1323,7 @@ class _ChatScreenState extends State<ChatScreen> {
     };
     _unreadMessageKeys.removeWhere((id, _) => !unread.contains(id));
 
-    final visibleMessages = _search.isEmpty ? _messages : _messages.where(
-      (m) => (m['message']?.toString().toLowerCase() ?? '')
-          .contains(_search.toLowerCase()) ||
-          (m['attachment_name']?.toString().toLowerCase() ?? '')
-          .contains(_search.toLowerCase())).toList();
+    final visibleMessages = _messages;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       backgroundColor: _chatTheme.background,
@@ -1298,10 +1388,16 @@ class _ChatScreenState extends State<ChatScreen> {
               switch(val) {
                 case 'profile': _openProfile(); break;
                 case 'calls': _showCallHistory(); break;
-                case 'search': setState(() => _searching = !_searching); break;
+                case 'search':
+                  setState(() => _searching = !_searching);
+                  if (!_searching) {
+                    _searchController.clear();
+                    _updateSearch('');
+                  }
+                  break;
                 case 'theme': _chooseTheme(); break;
                 case 'media': _showSharedMedia(); break;
-                case 'refresh': _loadReactions(); _loadContact(); _fetchMessages(); break;
+                case 'refresh': _loadContact(); _fetchMessages(); break;
                 case 'clear': _clearChat(); break;
               }
             },
@@ -1346,19 +1442,54 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           if (_searching) Padding(padding:const EdgeInsets.all(8),
             child:TextField(controller:_searchController,
-              onChanged:(value)=>setState(()=>_search=value),
+              onChanged: _updateSearch,
               decoration:InputDecoration(hintText:'Search messages',
                 prefixIcon:const Icon(Icons.search),
                 suffixIcon:IconButton(icon:const Icon(Icons.close),onPressed:(){
-                  _searchController.clear();setState((){_searching=false;_search='';});
+                  _searchController.clear();
+                  setState(() => _searching = false);
+                  _updateSearch('');
                 })))),
           if (_isUploadingImage)
             const LinearProgressIndicator(color: Color(0xFF6C63FF), minHeight: 3),
 
           Expanded(
-            child: _isLoading
+            child: _search.isNotEmpty
+                ? FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _searchResults,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Center(child: Text('Could not search messages.'));
+                      }
+                      final results = snapshot.data;
+                      if (results == null) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (results.isEmpty) {
+                        return const Center(child: Text('No matching messages.'));
+                      }
+                      return ListView.builder(
+                        itemCount: results.length,
+                        itemBuilder: (context, index) {
+                          final message = results[index];
+                          final path = message['attachment_path'] ?? message['image_url'];
+                          return ListTile(
+                            title: Text(message['attachment_name']?.toString() ??
+                                message['message']?.toString() ?? 'Photo'),
+                            subtitle: Text(message['created_at']?.toString() ?? ''),
+                            onTap: path == null ? null : () => _openAttachment(
+                              path.toString(),
+                              voice: message['attachment_type'] == 'voice',
+                              id: message['id'].toString(),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  )
+                : _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : visibleMessages.isEmpty
+                : visibleMessages.isEmpty && !_hasOlderMessages
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1380,7 +1511,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         // Anchor the latest message above the composer as its viewport shrinks.
                         reverse: true,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        itemCount: visibleMessages.length,
+                        itemCount: visibleMessages.length + (_hasOlderMessages ? 1 : 0),
                         findChildIndexCallback: (key) {
                           if (key is! ValueKey<String>) return null;
                           final index = visibleMessages.indexWhere(
@@ -1389,6 +1520,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           return index < 0 ? null : visibleMessages.length - 1 - index;
                         },
                         itemBuilder: (context, index) {
+                          if (index == visibleMessages.length) {
+                            return Center(child: TextButton(
+                              onPressed: _readingMessagePage
+                                  ? null : () => _fetchMessages(older: true),
+                              child: Text(_readingMessagePage
+                                  ? 'Loading older messages…' : 'Load older messages'),
+                            ));
+                          }
                           final msg = visibleMessages[visibleMessages.length - 1 - index];
                           final isMe = msg['sender_id'] == myId;
                           final messageId = msg['id'].toString();

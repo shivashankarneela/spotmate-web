@@ -67,6 +67,8 @@ class SpotmateAvatar extends StatelessWidget {
     final look = storeLook;
     if (look != null && storeAvatarIds.contains(look)) return StoreAvatar(look,size:size,portrait:!fullPortrait);
     final photo=avatarType=='photo'&&photoUrl!=null&&photoUrl!.isNotEmpty;
+    final decodeWidth = (size * MediaQuery.devicePixelRatioOf(context))
+        .ceil().clamp(1, 320).toInt();
     if(photo && fullPortrait) {
       return ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(
         photoUrl!, width: size, height: size, fit: BoxFit.contain,
@@ -74,6 +76,7 @@ class SpotmateAvatar extends StatelessWidget {
     }
     if(photo)return ClipOval(child:Image.network(photoUrl!,
       width:size,height:size,fit:BoxFit.cover,
+      cacheWidth: decodeWidth, gaplessPlayback: true,
       errorBuilder:(_,__,___)=>_portrait()));
     return _portrait();
   }
