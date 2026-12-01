@@ -31,6 +31,115 @@ class _CityChatViewState extends State<CityChatView> {
   bool _loading = true;
   bool _searchOpen = false;
   String _cityQuery = '';
+  bool _showMap = false;
+  String? _localCityName;
+  List<String> _recentRoomIds = [];
+  List<Map<String, dynamic>> _discoveryRooms = [];
+  bool _discoveryLoading = true;
+
+  String? get _recentRoomsKey {
+    final userId = _client.auth.currentUser?.id;
+    return userId == null ? null : 'orbyx_recent_city_rooms_$userId';
+  }
+
+  Future<void> _loadDiscovery() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _recentRoomsKey;
+      if (!mounted) return;
+      setState(() {
+        _localCityName = _client.auth.currentUser?.userMetadata?['orbit_city']
+            ?.toString() ?? prefs.getString('orbyx_orbit_city');
+        if (key != null) _recentRoomIds = prefs.getStringList(key) ?? [];
+      });
+    } catch (_) {
+      // Local preferences are optional.
+    }
+    await _refreshDiscoveryRooms();
+  }
+
+  Future<void> _refreshDiscoveryRooms() async {
+    try {
+      final rows = await _client.rpc('orbyx_city_room_discovery');
+      if (mounted) setState(() {
+        _discoveryRooms = List<Map<String, dynamic>>.from(rows as List);
+      });
+    } catch (_) {
+      // The existing city map and room list remain usable independently.
+    } finally {
+      if (mounted) setState(() => _discoveryLoading = false);
+    }
+  }
+
+  Future<void> _rememberRecentRoom(String roomId) async {
+    final key = _recentRoomsKey;
+    if (key == null || !mounted) return;
+    final recent = [roomId, ..._recentRoomIds.where((id) => id != roomId)]
+        .take(5).toList();
+    setState(() => _recentRoomIds = recent);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(key, recent);
+    } catch (_) {
+      // Recent rooms remain available for this session.
+    }
+  }
+
+  void _joinDiscoveredRoom(Map<String, dynamic> room) {
+    final city = _cities.where((city) => city['id'] == room['city_id']).firstOrNull;
+    if (city != null) unawaited(_enter(city));
+  }
+
+  Widget _discoverySection(String title, List<Map<String, dynamic>> rooms,
+      String emptyMessage, {bool local = false}) {
+    return OrbyxGlassPanel(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 6),
+        if (rooms.isEmpty) Text(emptyMessage,
+          style: const TextStyle(color: OrbyxPalette.muted)),
+        for (final room in rooms) _discoveryTile(room, local: local),
+      ]),
+    );
+  }
+
+  Widget _discoveryTile(Map<String, dynamic> room, {required bool local}) {
+    final cityName = room['city_name']?.toString() ?? '';
+    final image = switch (cityName.toLowerCase()) {
+      'hyderabad' => 'assets/wallpapers/chat/hyderabad_chat_16x9.jpg',
+      'warangal' => 'assets/wallpapers/chat/warangal_chat_16x9.jpg',
+      _ => null,
+    };
+    final active = (room['active_people'] as num?)?.toInt() ?? 0;
+    final game = room['game_running'] == true;
+    final canJoin = !_loading && _cities.any((city) => city['id'] == room['city_id']);
+    final showJoinLabel = local && MediaQuery.sizeOf(context).width >= 420;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: image == null
+          ? const Icon(Icons.forum_outlined, color: OrbyxPalette.accent)
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(image, width: 52, height: 44,
+                cacheWidth: 104, fit: BoxFit.cover,
+                excludeFromSemantics: true),
+            ),
+      title: Text(room['name'].toString(),
+        style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text([
+        '$cityName, ${room['state']}',
+        if (active > 0) '$active active',
+        if (game) 'Game running',
+      ].join(' · ')),
+      trailing: showJoinLabel ? FilledButton(
+        onPressed: canJoin ? () => _joinDiscoveredRoom(room) : null,
+        child: const Text('Join room'),
+      ) : const Icon(Icons.chevron_right),
+      onTap: canJoin ? () => _joinDiscoveredRoom(room) : null,
+    );
+  }
+
   Map<String, dynamic>? _destination;
   Future<List<Map<String, dynamic>>>? _destinationRooms;
 
@@ -67,6 +176,7 @@ class _CityChatViewState extends State<CityChatView> {
   void initState() {
     super.initState();
     _loadCities();
+    unawaited(_loadDiscovery());
   }
 
   Future<void> _loadCities() async {
@@ -123,6 +233,7 @@ class _CityChatViewState extends State<CityChatView> {
             _loading = false;
           });
           unawaited(_rememberOrbit(city));
+          unawaited(_rememberRecentRoom(room['id'].toString()));
         }
       } catch (_) {
         if (mounted && request == _request) setState(() {
@@ -215,6 +326,18 @@ class _CityChatViewState extends State<CityChatView> {
             ? (box.maxHeight - 182).clamp(330.0, 640.0).toDouble()
             : (box.maxWidth * 1.06).clamp(280.0, 520.0).toDouble();
         final map = OrbyxIndiaNightMap(cities: _cities, selected: destination, onSelect: _selectDestination);
+        final byId = {for (final room in _discoveryRooms) room['id'].toString(): room};
+        final local = _discoveryRooms.where((room) =>
+          room['city_name'] == (_localCityName ?? destination?['name'])).take(1).toList();
+        final recent = [for (final id in _recentRoomIds)
+          if (byId[id] case final room?) room].take(3).toList();
+        final active = _discoveryRooms.where((room) =>
+          (room['active_people'] as num? ?? 0) > 0 || room['game_running'] == true).toList()
+          ..sort((a, b) => (b['active_people'] as num? ?? 0)
+            .compareTo(a['active_people'] as num? ?? 0));
+        final roomMatches = query.isEmpty ? <Map<String, dynamic>>[] :
+          _discoveryRooms.where((room) => room['name'].toString().toLowerCase()
+            .contains(query)).take(6).toList();
         final details = OrbyxGlassPanel(highlight: true,
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -257,11 +380,23 @@ class _CityChatViewState extends State<CityChatView> {
             ),
           ]),
         );
+        final discovery = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_discoveryLoading) const LinearProgressIndicator(),
+          if (_discoveryRooms.isNotEmpty) ...[
+            _discoverySection('Your local room', local, 'Choose a city to find its room.', local: true),
+            const SizedBox(height: 12),
+            _discoverySection('Recent rooms', recent, 'Rooms you visit will appear here.'),
+            const SizedBox(height: 12),
+            _discoverySection('Active rooms', active.take(5).toList(), 'No active rooms right now.'),
+            const SizedBox(height: 12),
+          ],
+          details,
+        ]);
         return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180),
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 24), children: [
             const Padding(padding: EdgeInsets.only(bottom: 16),
               child: Column(children: [
-                Text('India at Night', textAlign: TextAlign.center,
+                Text('Explore', textAlign: TextAlign.center,
                   style: TextStyle(color: OrbyxPalette.ink, fontSize: 28,
                     fontWeight: FontWeight.w800)),
                 SizedBox(height: 3),
@@ -275,11 +410,13 @@ class _CityChatViewState extends State<CityChatView> {
                 onChanged: (value) => setState(() => _cityQuery = value),
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) { if (matches.isNotEmpty) _selectDestination(matches.first); },
-                decoration: const InputDecoration(labelText: 'Search cities', prefixIcon: Icon(Icons.search)),
+                decoration: const InputDecoration(labelText: 'Search cities and rooms', prefixIcon: Icon(Icons.search)),
               )),
             ]),
             if (query.isNotEmpty) Card(child: Column(children: [
-              if (matches.isEmpty) const ListTile(title: Text('No matching cities')),
+              if (matches.isEmpty && roomMatches.isEmpty)
+                const ListTile(title: Text('No matching cities or rooms')),
+              for (final room in roomMatches) _discoveryTile(room, local: false),
               for (final city in matches.take(6))
                 ListTile(title: Text(city['name'].toString()), subtitle: Text(city['state'].toString()),
                   selected: city == destination, onTap: () {
@@ -290,14 +427,22 @@ class _CityChatViewState extends State<CityChatView> {
             ])),
             if (_loading) const LinearProgressIndicator(),
             const SizedBox(height: 16),
-            if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            if (wide) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(flex: 3, child: SizedBox(height: mapHeight, child: map)),
               const SizedBox(width: 22),
-              Expanded(flex: 2, child: details),
+              Expanded(flex: 2, child: discovery),
             ]) else ...[
-              SizedBox(height: mapHeight, child: map),
-              const SizedBox(height: 16),
-              details,
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _showMap = !_showMap),
+                icon: const Icon(Icons.map_outlined),
+                label: Text(_showMap ? 'Hide map' : 'Show map'),
+              ),
+              const SizedBox(height: 12),
+              if (_showMap) ...[
+                SizedBox(height: mapHeight, child: map),
+                const SizedBox(height: 16),
+              ],
+              discovery,
             ],
           ]),
         ));
