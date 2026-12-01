@@ -54,6 +54,7 @@ class _ActivityNotification {
 class _HomeScreenState extends State<HomeScreen> {
   String _mediaCity = "";
   int _currentIndex = 0;
+  final Set<int> _visitedTabs = {0};
   final _tabHistory = <int>[];
   int _newMessages = 0;
   int _newConnections = 0;
@@ -391,6 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (remember && _currentIndex != index) _tabHistory.add(_currentIndex);
       if (_currentIndex != index) _showNotifications = false;
       _currentIndex = index;
+      _visitedTabs.add(index);
       if (index == 1) _newConnections = 0;
       if (index == 2) _newMessages = 0;
     });
@@ -531,11 +533,8 @@ class _HomeScreenState extends State<HomeScreen> {
         child: const Icon(Icons.explore_rounded, color: Colors.white, size: 22),
       ),
     );
-    final screens = [
-      ExcludeFocus(
-        excluding: _currentIndex != 0,
-        child: CityChatView(onCityChanged: (city) => _mediaCity = city),
-      ),
+    final screens = <Widget>[
+      CityChatView(onCityChanged: (city) => _mediaCity = city),
       ConnectionsScreen(isVisible: _currentIndex == 1),
       const ChatsListScreen(),
       MyProfileScreen(notificationsAction: _notificationBell()),
@@ -558,7 +557,19 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               IndexedStack(
                 index: _currentIndex,
-                children: screens,
+                children: [
+                  for (var index = 0; index < screens.length; index++)
+                    if (_visitedTabs.contains(index))
+                      TickerMode(
+                        enabled: _currentIndex == index,
+                        child: ExcludeFocus(
+                          excluding: _currentIndex != index,
+                          child: screens[index],
+                        ),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                ],
               ),
 
               if (_currentIndex == 1 || _currentIndex == 2)
