@@ -165,7 +165,6 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   static const _obsidian = OrbyxPalette.ink;
   static const _gold = OrbyxPalette.accent;
   static const _cyan = OrbyxPalette.coral;
-  static const _magenta = OrbyxPalette.accent;
   static const _alertRed = Color(0xFFE11D48);
 
   late final AnimationController _starCtrl;
@@ -275,7 +274,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     return Scaffold(
       backgroundColor: OrbyxPalette.cream,
       body: OrbyxCosmicBackground(
-        earthHorizon: _step == _Step.chooseCity,
+        earthHorizon: false,
         child: Stack(
         fit: StackFit.expand,
         children: [
@@ -340,7 +339,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                       const SizedBox(height: 5),
 
                       Expanded(child: LayoutBuilder(builder: (context, box) => SingleChildScrollView(
-                        child: SizedBox(height: math.max(box.maxHeight, 560.0), child: AnimatedSwitcher(
+                        child: SizedBox(height: math.max(box.maxHeight, _step == _Step.chooseCity ? 640.0 : 560.0), child: AnimatedSwitcher(
                           duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 620),
                           switchInCurve: Curves.easeOutCubic,
                           switchOutCurve: Curves.easeInCubic,
@@ -517,47 +516,24 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     });
   }
 
-  // SCREEN 2: Live Earth View + Continent/Country Dropdowns
-  /// Earth-entry art stays inside the real Flutter flow, not on the planet carousel.
-  Widget _entryArtwork({required bool inFlight}) => Expanded(
-    child: LayoutBuilder(builder: (context, bounds) {
-      final reduced = MediaQuery.disableAnimationsOf(context);
-      return RepaintBoundary(child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (!inFlight)
-            Align(
-              alignment: const Alignment(.6, .35),
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const RadialGradient(
-                  colors: [Colors.white, Colors.white, Colors.transparent],
-                  stops: [0, .86, 1],
-                ).createShader(rect),
-                child: Image.asset('assets/branding/orbit/orbyx_night_horizon.webp',
-                  width: bounds.maxWidth, fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  semanticLabel: 'Earth at night over India'),
-              ),
-            ),
-          AnimatedBuilder(
-            animation: _starCtrl,
-            child: Image.asset('assets/branding/orbit/cartoon-rocket.webp',
-              width: bounds.maxWidth * (inFlight ? .44 : .25),
-              fit: BoxFit.contain, filterQuality: FilterQuality.high,
-              semanticLabel: 'Orbyx cartoon rocket'),
-            builder: (context, child) {
-              final drift = reduced ? 0.0 : math.sin(_starCtrl.value * 2 * math.pi);
-              return Align(
-                alignment: inFlight ? Alignment.center : const Alignment(-.67, .12),
-                child: Transform.translate(offset: Offset(0, 6 * drift),
-                  child: Transform.rotate(angle: inFlight ? .27 : -.23, child: child)),
-              );
-            },
-          ),
-        ],
-      ));
-    }),
+  Widget _flightRocket() => Expanded(
+    child: Center(
+      child: FractionallySizedBox(
+        widthFactor: .44,
+        child: Transform.rotate(
+          angle: .27,
+          child: Image.asset('assets/branding/orbit/cartoon-rocket.webp',
+            fit: BoxFit.contain, filterQuality: FilterQuality.high,
+            semanticLabel: 'Orbyx cartoon rocket'),
+        ),
+      ),
+    ),
+  );
+
+  Widget _illustratedEarth(String asset, String label) => Expanded(
+    child: Image.asset('assets/branding/orbit/$asset.webp',
+      width: double.infinity, fit: BoxFit.contain,
+      filterQuality: FilterQuality.high, semanticLabel: label),
   );
 
   Widget _entryTitle(String heading, String description) =>
@@ -612,7 +588,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     children: [
       _entryTitle('Launch Rocket',
         'Your rocket is approaching Earth. Get ready to land and start exploring.'),
-      _entryArtwork(inFlight: true),
+      _flightRocket(),
       const SizedBox(height: 12),
       _entryLocation('Landing region'),
       const SizedBox(height: 14),
@@ -628,14 +604,14 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _entryTitle('Rocket Arrival',
-          'Your Orbyx rocket is approaching India. Get ready to begin your journey.'),
-        _entryArtwork(inFlight: false),
+          'You’re approaching India.'),
+        _illustratedEarth('rocket-arrival', 'Rocket orbiting illustrated Earth over India'),
         const SizedBox(height: 10),
         _NeonDropdown(
           prefix: 'State: ',
           value: _state,
           items: states,
-          borderColor: _gold,
+          borderColor: OrbyxPalette.border,
           onChanged: (value) => setState(() => _state = value!),
         ),
         const SizedBox(height: 12),
@@ -651,35 +627,32 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     return Column(
       key: const ValueKey('s4'),
       children: [
-        const Text(
-          'Choose Your City',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: OrbyxPalette.ink, fontSize: 30, fontWeight: FontWeight.w800),
-        ),
+        _entryTitle('Choose Your City', '$_state, India'),
+        _illustratedEarth('city-horizon', 'Illustrated night horizon over India'),
         const SizedBox(height: 12),
-        _entryArtwork(inFlight: false),
-        const SizedBox(height: 22),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: WrapAlignment.center,
-          children: List.generate(cities.length, (i) {
-            final city = cities[i];
-            final accent = i.isEven ? _gold : _magenta;
-            return OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: OrbyxPalette.ink,
-                side: BorderSide(color: accent, width: 1.8),
-                backgroundColor: accent.withValues(alpha: 0.14),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                shape: const StadiumBorder(),
+        for (final city in cities)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: OrbyxPalette.surface,
+              elevation: 2,
+              shadowColor: OrbyxPalette.shadow,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: const BorderSide(color: OrbyxPalette.border),
               ),
-              onPressed: () => _onCityTapped(city),
-              icon: Icon(Icons.location_on_outlined, color: accent, size: 18),
-              label: Text(city, style: const TextStyle(fontWeight: FontWeight.w700)),
-            );
-          }),
-        ),
+              child: ListTile(
+                leading: const Icon(Icons.location_on_outlined,
+                  color: OrbyxPalette.accent),
+                title: Text(city, style: const TextStyle(
+                  color: OrbyxPalette.ink, fontWeight: FontWeight.w700)),
+                trailing: const Icon(Icons.chevron_right,
+                  color: OrbyxPalette.accent),
+                onTap: () => _onCityTapped(city),
+              ),
+            ),
+          ),
         const SizedBox(height: 20),
         Container(
           width: double.infinity,
@@ -693,7 +666,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
             children: [
               Expanded(
                 child: Text(
-                  'Explore the People in $_state',
+                  'Explore people in $_state',
                   style: const TextStyle(
                     color: OrbyxPalette.ink,
                     fontSize: 18,
@@ -703,7 +676,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
               ),
               const CircleAvatar(backgroundColor: _cyan, child: Icon(Icons.person, color: _obsidian)),
               const SizedBox(width: 6),
-              const CircleAvatar(backgroundColor: _magenta, child: Icon(Icons.person, color: OrbyxPalette.ink)),
+              const CircleAvatar(backgroundColor: OrbyxPalette.amber, child: Icon(Icons.person, color: OrbyxPalette.ink)),
             ],
           ),
         ),
@@ -712,7 +685,9 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: OrbyxPalette.ink.withValues(alpha: 0.12))),
+            color: OrbyxPalette.surface,
+            border: Border.all(color: OrbyxPalette.border),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,

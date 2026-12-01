@@ -209,8 +209,11 @@ class _CityChatViewState extends State<CityChatView> {
       '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
     return Scaffold(
       backgroundColor: OrbyxPalette.cream,
-      body: OrbyxCosmicBackground(child: SafeArea(child: LayoutBuilder(builder: (context, box) {
+      body: OrbyxCosmicBackground(earthHorizon: false, child: SafeArea(child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 780;
+        final mapHeight = wide
+            ? (box.maxHeight - 182).clamp(330.0, 640.0).toDouble()
+            : (box.maxWidth * 1.06).clamp(280.0, 520.0).toDouble();
         final map = OrbyxIndiaNightMap(cities: _cities, selected: destination, onSelect: _selectDestination);
         final details = OrbyxGlassPanel(highlight: true,
           padding: const EdgeInsets.all(18),
@@ -255,7 +258,16 @@ class _CityChatViewState extends State<CityChatView> {
           ]),
         );
         return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180),
-          child: ListView(padding: const EdgeInsets.all(16), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 24), children: [
+            const Padding(padding: EdgeInsets.only(bottom: 16),
+              child: Column(children: [
+                Text('India at Night', textAlign: TextAlign.center,
+                  style: TextStyle(color: OrbyxPalette.ink, fontSize: 28,
+                    fontWeight: FontWeight.w800)),
+                SizedBox(height: 3),
+                Text('Explore India’s cities and join live rooms',
+                  style: TextStyle(color: OrbyxPalette.muted, fontSize: 13)),
+              ])),
             Row(children: [
               const OrbyxBrandLogo(width: 110),
               const SizedBox(width: 12),
@@ -277,22 +289,13 @@ class _CityChatViewState extends State<CityChatView> {
                   }),
             ])),
             if (_loading) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            const Padding(padding: EdgeInsets.only(top: 12, bottom: 4),
-              child: Column(children: [
-                Text('INDIA AT NIGHT', textAlign: TextAlign.center,
-                  style: TextStyle(color: OrbyxPalette.ink, fontSize: 28,
-                    fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-                SizedBox(height: 3),
-                Text('Explore India’s cities, join live rooms',
-                  style: TextStyle(color: OrbyxPalette.muted, fontSize: 13)),
-              ])),
+            const SizedBox(height: 16),
             if (wide) Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Expanded(flex: 3, child: SizedBox(height: 680, child: map)),
+              Expanded(flex: 3, child: SizedBox(height: mapHeight, child: map)),
               const SizedBox(width: 22),
               Expanded(flex: 2, child: details),
             ]) else ...[
-              SizedBox(height: 500, child: map),
+              SizedBox(height: mapHeight, child: map),
               const SizedBox(height: 16),
               details,
             ],

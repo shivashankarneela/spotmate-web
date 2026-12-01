@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_theme.dart';
 import '../../../core/optional_column.dart';
 import 'package:flutter/material.dart';
 import 'matchmaker_panel.dart';
@@ -223,11 +224,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF222951),
+      backgroundColor: OrbyxPalette.cream,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF222951),
+        backgroundColor: OrbyxPalette.cream,
         title: const Text('Matches', style: TextStyle(fontWeight: FontWeight.bold)),
         bottom: TabBar(
+          labelColor: OrbyxPalette.accent,
+          unselectedLabelColor: OrbyxPalette.muted,
+          indicatorColor: OrbyxPalette.accent,
           controller: _tabController,
           tabs: [
             const Tab(text: 'Discover'),
@@ -240,7 +244,9 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
           ],
         ),
       ),
-      body: TabBarView(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: OrbyxPalette.backdrop),
+        child: TabBarView(
               controller: _tabController,
               children: [
                 MatchmakerPanel(isVisible: widget.isVisible),
@@ -382,6 +388,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
                       ),
               ],
             ),
+      ),
     );
   }
 }

@@ -153,7 +153,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF222951),
+              backgroundColor: OrbyxPalette.cream,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: const Text(
                 'Challenge a player',
@@ -265,11 +265,12 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final compactHeader = MediaQuery.sizeOf(context).width < 400;
     return Scaffold(
-      backgroundColor: const Color(0xFF222951),
+      backgroundColor: OrbyxPalette.cream,
       appBar: AppBar(
         leading: const BackButton(),
-        backgroundColor: const Color(0xFF222951),
+        backgroundColor: OrbyxPalette.cream,
         elevation: 0,
         title: const Text(
           'Games Arena',
@@ -282,29 +283,39 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: OutlinedButton.icon(
+            child: compactHeader
+                ? IconButton(
+                    tooltip: 'Challenge by ID',
+                    onPressed: _showChallengeByIdDialog,
+                    icon: const Icon(Icons.person_search_rounded),
+                  )
+                : OutlinedButton.icon(
               onPressed: _showChallengeByIdDialog,
               icon: const Icon(Icons.person_search_rounded, size: 18),
               label: const Text('Challenge by ID'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: OrbyxPalette.ink,
-                side: const BorderSide(color: Color(0xFFD5E6DB)),
+                side: const BorderSide(color: OrbyxPalette.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               ),
             ),
           ),
         ],
       ),
-      body: Stack(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: OrbyxPalette.backdrop),
+        child: Stack(
         children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          Center(child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
               // Free | SC Wager Toggle
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1DCE4),
+                  color: OrbyxPalette.peach,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
@@ -383,12 +394,12 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                   ),
                 ),
             ],
-          ),
+          ))),
 
           // Random Queue Searching Overlay
           if (_searchingQueue)
             Container(
-              color: Colors.black.withOpacity(0.45),
+              color: OrbyxPalette.ink.withValues(alpha: .42),
               alignment: Alignment.center,
               child: Container(
                 width: 300,
@@ -422,6 +433,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
               ),
             ),
         ],
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'orbyx_theme.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -19,8 +20,8 @@ class OrbyxIndiaNightMap extends StatefulWidget {
 }
 
 class _OrbyxIndiaNightMapState extends State<OrbyxIndiaNightMap> {
-  static const gold = Color(0xFFFFD679);
-  static const cyan = Color(0xFF51D8FF);
+  static const selectedPin = OrbyxPalette.accent;
+  static const cityPin = OrbyxPalette.muted;
 
   // Public India states dataset, coordinates in geographic WGS84.
   static const _source = 'https://raw.githubusercontent.com/'
@@ -126,7 +127,7 @@ class _OrbyxIndiaNightMapState extends State<OrbyxIndiaNightMap> {
       ?.toString().trim().toLowerCase()] ?? const Offset(77.209, 28.614);
     return ClipRRect(borderRadius: BorderRadius.circular(23),
       child: Stack(children: [
-        const Positioned.fill(child: ColoredBox(color: Color(0xFF07142B))),
+        const Positioned.fill(child: ColoredBox(color: OrbyxPalette.surface)),
         Positioned(
           left: left, top: top, width: mapWidth, height: mapHeight,
           child: FutureBuilder<List<List<Offset>>>(
@@ -139,7 +140,7 @@ class _OrbyxIndiaNightMapState extends State<OrbyxIndiaNightMap> {
           ),
         ),
         if (pins.isEmpty) const Center(child: Text('Search cities to explore rooms',
-          style: TextStyle(color: Color(0xFFC2D2F0)))),
+          style: TextStyle(color: OrbyxPalette.muted))),
         for (final entry in pins.entries)
           Positioned(
             left: left + _project(entry.key).dx * mapWidth - 22,
@@ -147,31 +148,31 @@ class _OrbyxIndiaNightMapState extends State<OrbyxIndiaNightMap> {
             child: IconButton(
               tooltip: entry.value['name'].toString(),
               style: IconButton.styleFrom(
-                backgroundColor: const Color(0xDD101F3D),
-                side: BorderSide(color: entry.value == widget.selected ? gold : cyan)),
+                backgroundColor: OrbyxPalette.cream,
+                side: BorderSide(color: entry.value == widget.selected ? selectedPin : cityPin)),
               onPressed: () => widget.onSelect(entry.value),
               icon: Icon(entry.value == widget.selected
                 ? Icons.radio_button_checked : Icons.circle,
-                color: entry.value == widget.selected ? gold : cyan, size: 14),
+                color: entry.value == widget.selected ? selectedPin : cityPin, size: 14),
             ),
           ),
         if (widget.selected != null)
           Positioned(
             left: (left + _project(selectedPoint).dx * mapWidth - 48)
-              .clamp(6.0, box.maxWidth - 112).toDouble(),
+              .clamp(6.0, math.max(6.0, box.maxWidth - 112)).toDouble(),
             top: (top + _project(selectedPoint).dy * mapHeight + 23)
-              .clamp(5.0, box.maxHeight - 40).toDouble(),
+              .clamp(5.0, math.max(5.0, box.maxHeight - 40)).toDouble(),
             child: IgnorePointer(child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(color: const Color(0xF4101930),
+              decoration: BoxDecoration(color: OrbyxPalette.peach,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: gold)),
+                border: Border.all(color: selectedPin)),
               child: Text(widget.selected!['name'].toString(),
-                style: const TextStyle(color: gold, fontWeight: FontWeight.w800)))),
+                style: const TextStyle(color: selectedPin, fontWeight: FontWeight.w800)))),
           ),
         const Positioned(bottom: 6, left: 7, child: Text(
           'India state borders: india-in-data · 2019',
-          style: TextStyle(color: Color(0xFF8696B6), fontSize: 9))),
+          style: TextStyle(color: OrbyxPalette.muted, fontSize: 9))),
       ]),
     );
   });
@@ -200,9 +201,9 @@ class _GeoPainter extends CustomPainter {
       }
       land.close();
     }
-    canvas.drawPath(land, Paint()..color = const Color(0x99233D6B));
+    canvas.drawPath(land, Paint()..color = OrbyxPalette.peach);
     canvas.drawPath(land, Paint()
-      ..color = const Color(0xC85DCCFF)
+      ..color = const Color(0xFFAF654C)
       ..style = PaintingStyle.stroke..strokeWidth = 1.0);
     final random = math.Random(2026);
     for (var i = 0; i < 490; i++) {
@@ -221,7 +222,7 @@ class _GeoPainter extends CustomPainter {
         ..quadraticBezierTo((origin.dx + end.dx) / 2,
           math.min(origin.dy, end.dy) - 26, end.dx, end.dy);
       canvas.drawPath(path, Paint()
-        ..color = const Color(0xB8FFCE6D)
+        ..color = const Color(0xB8BA6237)
         ..style = PaintingStyle.stroke..strokeWidth = 1.2);
     }
     final glow = Paint()..color = const Color(0x66FFCB60)
@@ -241,11 +242,11 @@ class _GeoPainter extends CustomPainter {
       final p = place(e.value, size);
       final painter = TextPainter(
         text: TextSpan(text: e.key, style: const TextStyle(
-          color: Color(0xFFAABCDD), fontSize: 8,
+          color: OrbyxPalette.muted, fontSize: 8,
           fontWeight: FontWeight.w700, letterSpacing: 1.2)),
         textDirection: TextDirection.ltr, maxLines: 1)..layout();
       painter.paint(canvas, Offset(
-        (p.dx - painter.width / 2).clamp(2, size.width - painter.width - 2),
+        (p.dx - painter.width / 2).clamp(2, math.max(2.0, size.width - painter.width - 2)),
         p.dy));
     }
   }
