@@ -11,21 +11,22 @@ class ChatGameLauncherSheet extends StatelessWidget {
 
   final void Function(ChatGameType gameType) onSelectGame;
 
-  static Future<void> show(
-    BuildContext context, {
-    required void Function(ChatGameType gameType) onSelectGame,
-  }) {
-    return showModalBottomSheet<void>(
+  static Future<ChatGameType?> show(BuildContext context) {
+    return showModalBottomSheet<ChatGameType>(
       context: context,
-      backgroundColor: const Color(0xFFFAF8F5),
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => ChatGameLauncherSheet(
-        onSelectGame: (type) {
-          Navigator.of(context).pop();
-          onSelectGame(type);
-        },
+      builder: (sheetContext) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * .85,
+        ),
+        child: ChatGameLauncherSheet(
+          onSelectGame: (type) => Navigator.of(sheetContext).pop(type),
+        ),
       ),
     );
   }
@@ -35,7 +36,7 @@ class ChatGameLauncherSheet extends StatelessWidget {
     final plugins = ChatGamePluginRegistry.all;
 
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,

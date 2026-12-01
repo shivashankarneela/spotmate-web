@@ -1722,6 +1722,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   bool _showGameRules=false;
   bool _gameExpanded = false;
+  bool _selectingGame = false;
   Timer? _rulesTimer;
   String? _roundOutcome;
   Timer? _roundOutcomeTimer;
@@ -1800,13 +1801,31 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
         if(data['message'] case final String message){
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));
         }
+        final session = data['active_session'];
+        if ((action == 'start' || action == 'change') &&
+            session is Map<String, dynamic>) {
+          setState(() {
+            _game = ChatGameSession.fromJson(session);
+            _gameExpanded = true;
+          });
+        }
         await _refreshGames();
       }
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Game request failed. Please try again.')));}
   }
 
-  Future<void> _launchGames({bool change=false}) => ChatGameLauncherSheet.show(context,
-    onSelectGame:(type)=>_gameCommand(change?'change':'start',type:type.id));
+  Future<void> _launchGames({bool change = false}) async {
+    if (_selectingGame) return;
+    _selectingGame = true;
+    try {
+      final type = await ChatGameLauncherSheet.show(context);
+      if (!mounted || type == null) return;
+      await _gameCommand(change ? 'change' : 'start', type: type.id);
+    } finally {
+      _selectingGame = false;
+    }
+  }
+
   Future<void> _guess(String text) async {
     try {
       final displayed = _game;
