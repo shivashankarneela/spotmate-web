@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../chat/presentation/room_presence.dart';
@@ -320,7 +321,7 @@ class _CityChatViewState extends State<CityChatView> {
       '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
     return Scaffold(
       backgroundColor: OrbyxPalette.cream,
-      body: OrbyxCosmicBackground(earthHorizon: false, child: SafeArea(child: LayoutBuilder(builder: (context, box) {
+      body: OrbyxThemeWallpaper(child: SafeArea(child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 780;
         final mapHeight = wide
             ? (box.maxHeight - 182).clamp(330.0, 640.0).toDouble()

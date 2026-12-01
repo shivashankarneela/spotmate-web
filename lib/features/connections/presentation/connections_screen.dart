@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import '../../../core/optional_column.dart';
 import 'package:flutter/material.dart';
@@ -224,14 +225,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: OrbyxPalette.cream,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: OrbyxPalette.cream,
+        backgroundColor: theme.colorScheme.surface,
         title: const Text('Matches', style: TextStyle(fontWeight: FontWeight.bold)),
         bottom: TabBar(
-          labelColor: OrbyxPalette.accent,
+          labelColor: theme.colorScheme.primary,
           unselectedLabelColor: OrbyxPalette.muted,
-          indicatorColor: OrbyxPalette.accent,
+          indicatorColor: theme.colorScheme.primary,
           controller: _tabController,
           tabs: [
             const Tab(text: 'Discover'),
@@ -244,8 +245,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
           ],
         ),
       ),
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: OrbyxPalette.backdrop),
+      body: OrbyxThemeWallpaper(
         child: TabBarView(
               controller: _tabController,
               children: [

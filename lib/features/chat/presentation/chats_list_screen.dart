@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/optional_column.dart';
 import 'dart:async';
 
@@ -187,7 +188,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Chats')),
-      body: Center(child: ConstrainedBox(
+      body: OrbyxThemeWallpaper(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Column(children: [
           Padding(
@@ -237,6 +238,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
           )),
         ]),
       )),
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import 'chat_space_backdrop.dart';
 import 'chat_photo_editor.dart';
@@ -28,7 +29,6 @@ import 'package:record/record.dart';
 import 'package:spotmate/core/utils/spotmate_image_upload.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:spotmate/core/widgets/orbyx_cosmic_background.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:spotmate/core/widgets/spotmate_avatar.dart';
 import 'package:spotmate/core/widgets/halo_illustrated_avatar.dart';
@@ -2209,9 +2209,9 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             : const Color(0xFF7654A4);
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: OrbyxPalette.cream,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
-        backgroundColor: OrbyxPalette.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         toolbarHeight: widget.isCityChat ? 46 : null,
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? Container(
@@ -2332,22 +2332,22 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
           Expanded(
             child: Stack(fit:StackFit.expand,children:[
-              const OrbyxCosmicBackground(earthHorizon: false,
+              const OrbyxThemeWallpaper(publicChat: true,
                 child: SizedBox.expand()),
               _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
                     ? Center(child: Column(
                         mainAxisSize: MainAxisSize.min, children: [
-                          Text(_loadError!, textAlign: TextAlign.center),
+                          Chip(label: Text(_loadError!, textAlign: TextAlign.center)),
                           TextButton(onPressed: () => _load(), child: const Text('Retry')),
                         ],
                       ))
                     : _messages.isEmpty
                         ? const Center(
-                            child: Text('Say hi!', style: TextStyle(
+                            child: Chip(label: Text('Say hi!', style: TextStyle(
                               fontWeight: FontWeight.w700, color: ink,
-                            )),
+                            ))),
                           )
                         : ListView.builder(
                             controller: _scrollController,

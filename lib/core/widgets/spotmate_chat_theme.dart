@@ -1,8 +1,9 @@
+import 'orbyx_app_appearance.dart';
 import 'orbyx_theme.dart';
 
 import 'package:flutter/material.dart';
 
-/// Per-device visual preference, stored separately for every conversation.
+/// Personal visual preference, stored separately for every conversation.
 class SpotmateChatTheme {
   const SpotmateChatTheme({
     required this.key, required this.name, required this.subtitle,
@@ -10,9 +11,10 @@ class SpotmateChatTheme {
     required this.outgoing, required this.incoming,
     required this.text, required this.outgoingText,
     required this.secondaryText, required this.composer,
-    required this.accent,
+    required this.accent, this.wallpaper,
   });
   final String key, name, subtitle;
+  final String? wallpaper;
   final Color background, header, outgoing, incoming, text,
       outgoingText, secondaryText, composer, accent;
 
@@ -25,7 +27,7 @@ class SpotmateChatTheme {
     accent: OrbyxPalette.accent,
   );
 
-  static const choices = <SpotmateChatTheme>[
+  static final choices = List<SpotmateChatTheme>.unmodifiable([
     defaultTheme,
     SpotmateChatTheme(
       key: 'warm_sepia', name: 'Ivory', subtitle: 'Warm white and walnut',
@@ -59,7 +61,23 @@ class SpotmateChatTheme {
       secondaryText: Color(0xFFC0C7D0), composer: Color(0xFF20242A),
       accent: Color(0xFFBFCADB),
     ),
-  ];
+    for (final appearance in OrbyxAppearance.values)
+      SpotmateChatTheme(
+        key: 'orbyx_${appearance.name}',
+        name: appearance.label,
+        subtitle: 'Orbyx wallpaper',
+        wallpaper: appearance.asset,
+        background: appearance.surface,
+        header: appearance.surface,
+        outgoing: appearance.accent,
+        incoming: appearance.surface,
+        text: OrbyxPalette.ink,
+        outgoingText: Colors.white,
+        secondaryText: OrbyxPalette.muted,
+        composer: appearance.surface,
+        accent: appearance.accent,
+      ),
+  ]);
 
   static SpotmateChatTheme forKey(String? key) {
     final preferred = switch (key) {

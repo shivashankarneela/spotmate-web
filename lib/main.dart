@@ -1,3 +1,4 @@
+import 'core/widgets/orbyx_app_appearance.dart';
 import 'core/widgets/orbyx_theme.dart';
 import 'core/widgets/chat_keyboard_insets.dart';
 import 'core/widgets/notification_permission_prompt.dart';
@@ -39,7 +40,9 @@ class SpotmateApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<OrbyxAppearance?>(
+      valueListenable: orbyxAppearance,
+      builder: (context, appearance, _) => MaterialApp(
       navigatorKey: _rootNavigatorKey,
       builder: initError == null
           ? (context, child) => DeviceSessionGate(child: IncomingCallListener(
@@ -51,7 +54,7 @@ class SpotmateApp extends StatelessWidget {
           : null,
       title: 'Orbyx',
       debugShowCheckedModeBanner: false,
-      theme: OrbyxPalette.theme(),
+      theme: appearance?.theme() ?? OrbyxPalette.theme(),
       home: initError != null
           ? Scaffold(
               body: Center(
@@ -62,6 +65,7 @@ class SpotmateApp extends StatelessWidget {
               ),
             )
           : const AuthGate(),
+      ),
     );
   }
 }
@@ -96,6 +100,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         _startPresence();
       } else {
         _presenceTimer?.cancel();
+        clearOrbyxAppearance();
       }
     });
   }

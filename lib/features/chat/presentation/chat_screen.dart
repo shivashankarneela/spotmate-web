@@ -231,6 +231,8 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _currentStoreLook;
   SpotmateChatTheme _chatTheme = SpotmateChatTheme.defaultTheme;
   RealtimeChannel? _themeChannel;
+  bool _savingTheme = false;
+  int _themeRequest = 0;
   final _searchController = TextEditingController();
   bool _isLoading = true;
   String? _hoveredMessageId;
@@ -320,14 +322,18 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _loadChatTheme() async {
     final user = _supabase.auth.currentUser;
-    if (user == null) return;
+    if (user == null || _savingTheme) return;
+    final request = ++_themeRequest;
     try {
       final row = await _supabase.from('chat_theme_preferences')
         .select('theme_key')
         .eq('conversation_id', widget.conversationId)
         .eq('user_id', user.id).maybeSingle();
-      if (mounted) setState(() =>
-        _chatTheme = SpotmateChatTheme.forKey(row?['theme_key']?.toString()));
+      if (mounted && request == _themeRequest &&
+          _supabase.auth.currentUser?.id == user.id) {
+        setState(() => _chatTheme =
+            SpotmateChatTheme.forKey(row?['theme_key']?.toString()));
+      }
     } catch (_) {
       // Keep the default palette without blocking messaging.
     }
@@ -348,10 +354,14 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _saveChatTheme(SpotmateChatTheme choice) async {
-    final old = _chatTheme;
-    setState(() => _chatTheme = choice);
     final user = _supabase.auth.currentUser;
-    if (user == null) return;
+    if (user == null || _savingTheme || choice.key == _chatTheme.key) return;
+    final old = _chatTheme;
+    _themeRequest++;
+    setState(() {
+      _savingTheme = true;
+      _chatTheme = choice;
+    });
     try {
       await _supabase.from('chat_theme_preferences').upsert({
         'conversation_id':widget.conversationId,
@@ -359,12 +369,14 @@ class _ChatScreenState extends State<ChatScreen> {
         'theme_key':choice.key,
         'updated_at':DateTime.now().toUtc().toIso8601String(),
       },onConflict:'conversation_id,user_id');
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         setState(() => _chatTheme = old);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Theme was not saved: $error')));
+          const SnackBar(content: Text('Could not save the chat theme. Try again.')));
       }
+    } finally {
+      if (mounted) setState(() => _savingTheme = false);
     }
   }
 
@@ -392,7 +404,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 onTap:() {Navigator.pop(sheet);_saveChatTheme(theme);},
                 child:Container(
                   decoration:BoxDecoration(
-                    color:theme.background,
+                    color: theme.background,
+                    image: theme.wallpaper == null ? null : DecorationImage(
+                      image: ResizeImage(AssetImage(theme.wallpaper!), width: 480),
+                      fit: BoxFit.cover,
+                    ),
                     border:Border.all(
                       color:selected ? Theme.of(context).colorScheme.primary
                         : theme.accent.withValues(alpha: .35),
@@ -425,7 +441,15 @@ class _ChatScreenState extends State<ChatScreen> {
                             child:Text('Hi there!',style:TextStyle(
                               fontSize:11,color:theme.outgoingText)))),
                       ]))),
-                    Container(padding:const EdgeInsets.fromLTRB(7,6,7,10),
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: theme.header,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(12),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(7,6,7,10),
                       child:Column(children:[
                         Text(theme.name,style:TextStyle(
                           color:theme.text,fontSize:13,fontWeight:FontWeight.w700)),
@@ -1406,8 +1430,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 dense:true,leading:Icon(Icons.history),title:Text('Call history'))),
               const PopupMenuItem(value:'profile',child:ListTile(
                 dense:true,leading:Icon(Icons.person_outline),title:Text('View contact'))),
-              const PopupMenuItem(value:'theme',child:ListTile(
-                dense:true,leading:Icon(Icons.palette_outlined),title:Text('Chat theme'))),
+              PopupMenuItem(value: 'theme', enabled: !_savingTheme, child: const ListTile(
+                dense: true, leading: Icon(Icons.palette_outlined), title: Text('Themes'))),
               const PopupMenuItem(value:'search',child:ListTile(
                 dense:true,leading:Icon(Icons.search),title:Text('Search chat'))),
               const PopupMenuItem(value:'media',child:ListTile(
@@ -1428,10 +1452,29 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: _chatTheme.key == SpotmateChatTheme.defaultTheme.key
-          ? ChatSpaceBackdrop(child: _buildConversation(visibleMessages, myId))
-          : _buildConversation(visibleMessages, myId),
+      body: _buildThemedConversation(visibleMessages, myId),
     );
+  }
+
+  Widget _buildThemedConversation(
+    List<Map<String, dynamic>> messages,
+    String? myId,
+  ) {
+    final conversation = _buildConversation(messages, myId);
+    final wallpaper = _chatTheme.wallpaper;
+    if (wallpaper != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(wallpaper, fit: BoxFit.cover, excludeFromSemantics: true),
+          conversation,
+        ],
+      );
+    }
+    if (_chatTheme.key == SpotmateChatTheme.defaultTheme.key) {
+      return ChatSpaceBackdrop(child: conversation);
+    }
+    return conversation;
   }
 
   Widget _buildConversation(List<Map<String, dynamic>> visibleMessages, String? myId) {
@@ -1491,19 +1534,27 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : visibleMessages.isEmpty && !_hasOlderMessages
                     ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(color: const Color(0xFF6C63FF).withOpacity(0.1), shape: BoxShape.circle),
-                              child: const Icon(Icons.favorite_rounded, size: 40, color: Color(0xFF6C63FF)),
-                            ),
-                            const SizedBox(height: 12),
-                            Text('You matched with ${widget.otherUserName}!', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text('Say hi or share a photo to start talking.', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
-                          ],
+                        child: Container(
+                          margin: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: _chatTheme.incoming,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(color: const Color(0xFF6C63FF).withOpacity(0.1), shape: BoxShape.circle),
+                                child: const Icon(Icons.favorite_rounded, size: 40, color: Color(0xFF6C63FF)),
+                              ),
+                              const SizedBox(height: 12),
+                              Text('You matched with ${widget.otherUserName}!', textAlign: TextAlign.center, style: TextStyle(color: _chatTheme.text, fontWeight: FontWeight.bold, fontSize: 16)),
+                              const SizedBox(height: 4),
+                              Text('Say hi or share a photo to start talking.', textAlign: TextAlign.center, style: TextStyle(color: _chatTheme.secondaryText, fontSize: 13)),
+                            ],
+                          ),
                         ),
                       )
                     : ListView.builder(

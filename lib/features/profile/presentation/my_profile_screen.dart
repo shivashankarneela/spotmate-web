@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import 'package:spotmate/core/orbyx_pass_key.dart';
 import 'email_verification_tile.dart';
@@ -90,6 +91,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     final action = await showModalBottomSheet<String>(context: context,showDragHandle:true,
       builder:(sheet)=>SafeArea(child:ListView(shrinkWrap:true,children:[
         const ListTile(title: Text('Manage your account')),
+        ListTile(
+          leading: const Icon(Icons.palette_outlined),
+          title: const Text('Change Theme'),
+          subtitle: const Text('Free themes for the app and public chats'),
+          onTap: () => Navigator.pop(sheet, 'Change Theme'),
+        ),
         const _PassKeyTile(),
         ListTile(
           leading: const Icon(Icons.lock_reset_rounded, color: OrbyxPalette.accent),
@@ -101,6 +108,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           ListTile(title:Text(label),onTap:()=>Navigator.pop(sheet,label)),
       ])));
     if (!mounted || action == null) return;
+    if (action == 'Change Theme') { await showOrbyxAppearancePicker(context); return; }
     if (action == 'Blocked users') { await _blockedUsers(); return; }
     if (action == 'Reset PASS KEY') { await _resetPassKey(); return; }
     final deleting = action == 'Delete account';
@@ -465,10 +473,10 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     )['name'];
 
     return Scaffold(
-      backgroundColor: OrbyxPalette.cream,
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit profile' : 'Account'),
-        backgroundColor: OrbyxPalette.cream,
+        backgroundColor: theme.colorScheme.surface,
         actions: [
           if (!_isEditing && widget.notificationsAction != null) widget.notificationsAction!,
           if (!_isEditing)
@@ -492,7 +500,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             ),
         ],
       ),
-      body: Center(
+      body: OrbyxThemeWallpaper(child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
@@ -795,6 +803,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         ),
           ),
         ),
+      ),
       ),
     );
   }

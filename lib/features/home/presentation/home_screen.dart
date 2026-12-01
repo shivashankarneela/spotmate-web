@@ -1,3 +1,4 @@
+import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import 'package:spotmate/features/store/presentation/store_screen.dart';
 import '../../../core/widgets/horizontal_swipe_action.dart';
@@ -133,6 +134,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    final account = Supabase.instance.client.auth.currentUser?.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && account != null) unawaited(loadOrbyxAppearance(account));
+    });
     avatarProfileUpdates.addListener(_onAvatarProfileSaved);
     unawaited(_loadAccountAvatar());
     _loadActivityCounts();
@@ -595,8 +600,8 @@ class _HomeScreenState extends State<HomeScreen> {
             currentIndex: _currentIndex,
             onTap: _selectTab,
             type: BottomNavigationBarType.fixed,
-            backgroundColor: OrbyxPalette.cream,
-            selectedItemColor: OrbyxPalette.accent,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            selectedItemColor: Theme.of(context).colorScheme.primary,
             unselectedItemColor: OrbyxPalette.muted,
             items: [
               BottomNavigationBarItem(

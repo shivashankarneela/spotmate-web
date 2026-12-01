@@ -75,6 +75,7 @@ flutter:
     - assets/sounds/
     - assets/store/
     - assets/wallpapers/chat/
+    - assets/themes/
     - assets/wallpapers/lobby/
     - assets/avatars/spotmate_portraits_hd.webp
     - assets/media/community.bin

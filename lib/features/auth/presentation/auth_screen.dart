@@ -194,6 +194,14 @@ class _AuthScreenState extends State<AuthScreen> {
       ));
   }
 
+  void _showPasswordSignIn({String? message}) {
+    setState(() {
+      _recovery = true;
+      _pinController.clear();
+    });
+    if (message != null) _showMessage(message);
+  }
+
   Future<void> _handlePasswordSubmit() async {
     if (_isLoading) return;
     final handle = _emailController.text.trim();
@@ -203,7 +211,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     if (_recovery && (handle.isEmpty || _passwordController.text.isEmpty)) {
-      _showMessage('Enter your User ID or email and password.');
+      _showMessage('Enter your username, User ID, or email and password.');
       return;
     }
     setState(() => _isLoading = true);
@@ -213,17 +221,18 @@ class _AuthScreenState extends State<AuthScreen> {
           await _supabase.auth.signInWithPassword(
             email: handle, password: _passwordController.text);
         } else if (!await OrbyxPassKey.recover(handle, _passwordController.text)) {
-          if (mounted) _showMessage('Check your User ID and password.');
+          if (mounted) _showMessage('Check your username, User ID, and password.');
           return;
         }
         if (mounted) setState(() { _misses = 0; _pinController.clear(); });
         try { await OrbyxPassKey.enroll(); } catch (_) {}
       } else {
-        // The login view remains PASS KEY-only for the first three attempts.
-        // An unlinked device cannot validate a key, so offer password
-        // recovery on the third unsuccessful submission.
         if (!await OrbyxPassKey.hasTrustedDevice()) {
-          _showInvalidPassKey();
+          if (mounted) {
+            _showPasswordSignIn(
+              message: 'Sign in with your password once to link this device.',
+            );
+          }
           return;
         }
         final signedIn = await OrbyxPassKey.login(pin);
@@ -427,6 +436,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(height: 12),
+                  if (!_recovery)
+                    TextButton(
+                      onPressed: _isLoading ? null : () => _showPasswordSignIn(),
+                      child: const Text('Use username and password'),
+                    ),
                   if (_recovery && const bool.fromEnvironment('GOOGLE_OAUTH_ENABLED'))
                     OutlinedButton(
                       onPressed: _isLoading ? null : () async {
