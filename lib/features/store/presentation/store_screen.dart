@@ -1,3 +1,4 @@
+import 'package:spotmate/core/widgets/avatar_profile_updates.dart';
 import 'dart:math';
 import 'fighter_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,27 +43,10 @@ class _StoreState extends State<StoreScreen> {
    if(widget.owned){
     final on = stock?['equipped'] != true;
     if (item['category']=='Avatars') {
-      final everywhere = on ? await showDialog<bool>(context:context,builder:(ctx)=>SimpleDialog(
-        title:const Text('Where should this look appear?'),
-        children:[
-          SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Use in rooms')),
-          if (stock?.containsKey('show_on_profile') == true) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Use everywhere · rooms, profile and chats')),
-        ])) : false;
-      if(everywhere==null || !mounted)return;
-      if (stock?.containsKey('show_on_profile') != true) {
-        await db.rpc('equip_store_item', params:{'p_item':id,'p_on':on});
-      } else {
-        try {
-          await db.rpc('set_store_appearance',params:{'p_item':id,'p_on':on,'p_everywhere':everywhere});
-        } on PostgrestException catch (error) {
-          if (error.code != 'PGRST202' || !error.message.contains('set_store_appearance')) rethrow;
-          if (everywhere) {
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Profile styling is unavailable. Choose Use in rooms to wear this item.')));
-            return;
-          }
-          await db.rpc('equip_store_item',params:{'p_item':id,'p_on':on});
-        }
-      }
+      await db.rpc('set_store_appearance', params: {
+        'p_item': id, 'p_on': on, 'p_everywhere': on,
+      });
+      notifyAvatarProfileSaved();
     }else{
       await db.rpc('equip_store_item',params:{'p_item':id,'p_on':on});
     }

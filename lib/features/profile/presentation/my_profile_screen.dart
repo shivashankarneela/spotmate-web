@@ -5,7 +5,6 @@ import 'my_photos_screen.dart';
 import 'package:spotmate/core/account_validation.dart';
 import 'friends_screen.dart';
 import '../../../core/optional_column.dart';
-import 'package:spotmate/features/store/presentation/store_avatar.dart';
 import 'dart:async';
 import 'package:spotmate/features/store/presentation/store_screen.dart';
 import 'dart:math';
@@ -29,36 +28,27 @@ class MyProfileScreen extends StatefulWidget {
 }
 
 class _MyProfileScreenState extends State<MyProfileScreen> {
-  String? _storeAvatar;
-  Timer? _avatarExpiry;
-  int _avatarRead = 0;
+  String? _profileLook;
+  bool _appearanceEdited = false;
+  int _appearanceRead = 0;
 
-  Future<void> _loadStoreAvatar() async {
-    final uid = _supabase.auth.currentUser?.id;
-    if (uid == null) return;
-    final read = ++_avatarRead;
+  Future<void> _loadProfileLook() async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return;
+    final request = ++_appearanceRead;
     try {
-      final rows = await selectOptionalColumn('show_on_profile',
-          'item_id,expires_at,show_on_profile',
-          (fields) => _supabase.from('store_inventory').select(fields)
-        .eq('user_id',uid).eq('equipped',true));
-      if (!mounted || read != _avatarRead || uid != _supabase.auth.currentUser?.id) return;
-      _avatarExpiry?.cancel();
-      String? active;
-      rows.sort((a,b)=>(storeAvatarIds.contains(b['item_id'])?1:0).compareTo(storeAvatarIds.contains(a['item_id'])?1:0));
-      for (final row in rows) {
-        if (!storeAvatarIds.contains(row['item_id'])) continue;
-        final expiry = DateTime.tryParse(row['expires_at']?.toString() ?? '');
-        if (expiry != null && !expiry.isAfter(DateTime.now())) continue;
-        active = (row['show_on_profile'] == true || (!row.containsKey('show_on_profile') && storeAvatarIds.contains(row['item_id']))) ? row['item_id'] as String : null;
-        if (expiry != null) _avatarExpiry = Timer(expiry.difference(DateTime.now()),_loadStoreAvatar);
-        break;
+      final row = await selectOptionalColumn('profile_look', 'id,profile_look',
+        (fields) => _supabase.from('user_profiles').select(fields)
+          .eq('id', userId).maybeSingle());
+      if (mounted && request == _appearanceRead &&
+          _supabase.auth.currentUser?.id == userId) {
+        setState(() => _profileLook = row?['profile_look'] as String?);
       }
-      setState(() => _storeAvatar = active);
     } on PostgrestException {
-      // The default profile portrait remains available offline.
+      // Keep the last known appearance if the request fails.
     }
   }
+
   final _supabase = Supabase.instance.client;
   final _nameController = TextEditingController();
   final _usernameController = TextEditingController();
@@ -88,8 +78,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   @override
   void initState() {
     super.initState();
-    storeChanges.addListener(_loadStoreAvatar);
-    unawaited(_loadStoreAvatar());
+    storeChanges.addListener(_loadProfileLook);
+    unawaited(_loadProfileLook());
     _loadProfile();
   }
 
@@ -349,6 +339,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       setState(() {
         _newImageBytes = image.bytes;
         _avatarType = 'photo';
+        _appearanceEdited = true;
         _isEditing = true;
         _newImageExt = image.extension;
       });
@@ -413,8 +404,20 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         'updated_at': DateTime.now().toIso8601String(),
       });
 
+      final look = _profileLook;
+      if (_appearanceEdited && look != null) {
+        await _supabase.rpc('set_store_appearance', params: {
+          'p_item': look, 'p_on': false, 'p_everywhere': false,
+        });
+        if (!mounted) return;
+        _appearanceRead++;
+        _profileLook = null;
+        storeChanges.value++;
+      }
+      if (!mounted) return;
       notifyAvatarProfileSaved();
       setState(() {
+        _appearanceEdited = false;
         if (username.isNotEmpty) _savedUsername = username;
         _photoUrl = updatedPhotoUrl;
         _newImageBytes = null;
@@ -439,8 +442,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
   @override
   void dispose() {
-    storeChanges.removeListener(_loadStoreAvatar);
-    _avatarExpiry?.cancel();
+    storeChanges.removeListener(_loadProfileLook);
     _nameController.dispose();
     _usernameController.dispose();
     _bioController.dispose();
@@ -479,6 +481,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 onPressed: _isSaving ? null : () {
                   setState(() {
                     _isEditing = false;
+                    _appearanceEdited = false;
                     _newImageBytes = null;
                     _newImageExt = null;
                   });
@@ -499,18 +502,16 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           children: [
             Stack(
               children: [
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: Colors.grey[200],
-                  backgroundImage: _avatarType=='emoticon' ? null : _newImageBytes != null
-                      ? MemoryImage(_newImageBytes!)
-                      : (_photoUrl != null && _photoUrl!.isNotEmpty ? NetworkImage(_photoUrl!) as ImageProvider : null),
-                  child: _storeAvatar != null && !_isEditing ? SpotmateAvatar(storeLook:_storeAvatar,size:86,emoticon:_avatarEmoticon) : _avatarType=='emoticon'
-                      ? SpotmateAvatar(size:86,avatarType:'emoticon',emoticon:_avatarEmoticon)
-                      : (_photoUrl == null || _photoUrl!.isEmpty) && _newImageBytes == null
-                          ? const Icon(Icons.person, size: 44, color: Colors.grey)
-                          : null,
-                ),
+                if (_appearanceEdited && _avatarType == 'photo' && _newImageBytes != null)
+                  CircleAvatar(radius: 44, backgroundImage: MemoryImage(_newImageBytes!))
+                else
+                  SpotmateAvatar(
+                    size: 88,
+                    storeLook: _appearanceEdited ? null : _profileLook,
+                    avatarType: _avatarType,
+                    emoticon: _avatarEmoticon,
+                    photoUrl: _photoUrl,
+                  ),
                 Positioned(
                     bottom: 0,
                     right: 0,
@@ -563,7 +564,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               SpotmateAvatarPicker(
                 avatarType:_avatarType,emoticon:_avatarEmoticon,
                 onChoice:(type,emoticon)=>setState((){
-                  _avatarType=type; _avatarEmoticon=emoticon;
+                  _avatarType=type; _avatarEmoticon=emoticon; _appearanceEdited = true;
                 }),
                 onPickPhoto:_pickImage,
               ),

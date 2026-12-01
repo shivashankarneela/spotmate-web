@@ -51,7 +51,17 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
         },
       );
     }
-    _channel = channel.subscribe((status, _) {
+    _channel = channel.onPostgresChanges(
+      event: PostgresChangeEvent.update,
+      schema: 'public',
+      table: 'user_profiles',
+      callback: (change) {
+        final userId = change.newRecord['id'];
+        if (!_direct.any((entry) => entry['other_id'] == userId)) return;
+        _debounce?.cancel();
+        _debounce = Timer(const Duration(milliseconds: 350), _load);
+      },
+    ).subscribe((status, _) {
       if (status == RealtimeSubscribeStatus.subscribed) _load();
     });
   }

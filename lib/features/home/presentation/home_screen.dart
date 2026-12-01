@@ -31,7 +31,7 @@ class _ActivityNotification {
   final String type;
   final String title;
   final String message;
-  final String? image;
+  final Map<String, dynamic>? appearance;
   final DateTime time;
   final String? conversationId;
   final String? otherUserId;
@@ -43,7 +43,7 @@ class _ActivityNotification {
     required this.title,
     required this.message,
     required this.time,
-    this.image,
+    this.appearance,
     this.conversationId,
     this.otherUserId,
     this.otherUserName,
@@ -64,6 +64,17 @@ class _HomeScreenState extends State<HomeScreen> {
   String _accountAvatarId = 'boy_01';
   String? _accountPhotoUrl;
   String? _accountStoreLook;
+
+  Future<Map<String, dynamic>?> _readNotificationProfile(String userId) async {
+    try {
+      return await selectOptionalColumn('profile_look',
+        'name,profile_photo,avatar_type,avatar_emoticon,profile_look',
+        (fields) => _supabase.from('user_profiles').select(fields)
+          .eq('id', userId).maybeSingle());
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> _loadAccountAvatar() async {
     final uid = _supabase.auth.currentUser?.id;
@@ -188,11 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             final senderId = payload.newRecord['sender_id'];
 
-            final profile = await _supabase
-                .from('user_profiles')
-                .select('name, profile_photo')
-                .eq('id', senderId)
-                .maybeSingle();
+            final profile = await _readNotificationProfile(senderId.toString());
 
             final name = profile?['name'] ?? 'Orbyx Member';
             final photo = profile?['profile_photo'] as String?;
@@ -208,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 type: 'request',
                 title: '$name sent you a connection request',
                 message: 'Wants to connect with you',
-                image: photo,
+                appearance: profile,
                 time: DateTime.now(),
                 otherUserId: senderId,
                 otherUserName: name,
@@ -242,11 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             final receiverId = payload.newRecord['receiver_id'];
 
-            final profile = await _supabase
-                .from('user_profiles')
-                .select('name, profile_photo')
-                .eq('id', receiverId)
-                .maybeSingle();
+            final profile = await _readNotificationProfile(receiverId.toString());
 
             final name = profile?['name'] ?? 'Your match';
             final photo = profile?['profile_photo'] as String?;
@@ -258,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 type: 'match',
                 title: '$name accepted your request',
                 message: 'You can now chat with this connection',
-                image: photo,
+                appearance: profile,
                 time: DateTime.now(),
                 otherUserId: receiverId,
                 otherUserName: name,
@@ -290,11 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             if (conversationId == null) return;
 
-            final profile = await _supabase
-                .from('user_profiles')
-                .select('name, profile_photo')
-                .eq('id', senderId)
-                .maybeSingle();
+            final profile = await _readNotificationProfile(senderId.toString());
 
             final name = profile?['name'] ?? 'New message';
             final photo = profile?['profile_photo'] as String?;
@@ -315,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 type: 'message',
                 title: '$name sent you a message',
                 message: text,
-                image: photo,
+                appearance: profile,
                 time: DateTime.now(),
                 conversationId: conversationId,
                 otherUserId: senderId,
@@ -366,6 +365,8 @@ class _HomeScreenState extends State<HomeScreen> {
             otherUserName:
                 notification.otherUserName ?? 'Connection',
             otherUserPhoto: notification.otherUserPhoto,
+            otherUserAvatarType: notification.appearance?['avatar_type'] as String?,
+            otherUserAvatarEmoticon: notification.appearance?['avatar_emoticon'] as String?,
             otherUserId: notification.otherUserId,
             connectionId: connection?['connection_id'],
           ),
@@ -467,10 +468,13 @@ class _HomeScreenState extends State<HomeScreen> {
               itemCount: _notifications.length, itemBuilder: (context, index) {
                 final n = _notifications[index];
                 return ListTile(dense: true,
-                  leading: CircleAvatar(backgroundColor: const Color(0xFFE1F3EB),
-                    backgroundImage: n.image != null && n.image!.isNotEmpty ? NetworkImage(n.image!) : null,
-                    child: n.image == null || n.image!.isEmpty
-                      ? const Icon(Icons.person, color: Color(0xFF392733)) : null),
+                  leading: SpotmateAvatar(
+                    size: 38,
+                    photoUrl: n.appearance?['profile_photo'] as String?,
+                    avatarType: n.appearance?['avatar_type']?.toString() ?? 'photo',
+                    emoticon: n.appearance?['avatar_emoticon']?.toString() ?? 'boy_01',
+                    storeLook: n.appearance?['profile_look'] as String?,
+                  ),
                   title: Text(n.title, maxLines: 1, overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   subtitle: Text(n.message, maxLines: 1, overflow: TextOverflow.ellipsis),

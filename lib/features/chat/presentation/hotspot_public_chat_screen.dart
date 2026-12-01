@@ -603,12 +603,20 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     };
     if (fields.isEmpty || !_messages.any((row) => row['sender_id'] == updated['id'])) return;
     unawaited(_queueRoomWork(() async {
+      Map<String, dynamic>? appearance;
+      try {
+        appearance = await selectOptionalColumn('profile_look', 'id,profile_look',
+          (columns) => _supabase.from('user_profiles').select(columns)
+            .eq('id', updated['id']).maybeSingle());
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         for (final row in _messages.where((row) => row['sender_id'] == updated['id'])) {
           row['user_profiles'] = <String, dynamic>{
             ...?row['user_profiles'] as Map<String, dynamic>?,
             ...fields,
+            if (appearance?.containsKey('profile_look') == true)
+              'profile_look': appearance!['profile_look'],
           };
         }
       });
@@ -1212,7 +1220,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     final profile = member['user_profiles'] as Map?;
     final id = member['user_id'].toString();
     final name = profile?['name']?.toString() ?? 'Room member';
-    final look = id == _userId ? _storeAvatar : _memberPose[id]?['store_avatar'];
+    final look = profile?['profile_look'];
     final anime = look is String && storeAvatarIds.contains(look);
     final visiblePose = _visiblePose(id);
     final combatIndex = anime ? fighterPoseIndex(look, visiblePose) : null;
@@ -1242,7 +1250,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ? StoreAvatar(look, size: size, signature: true)
               : SizedBox.square(dimension: size, child: FighterArtwork(look, pose: combatIndex)))
               : SpotmateAvatar(size: size, fullPortrait: true, posture: visiblePose,
-            avatarType: 'emoticon',
+            avatarType: profile?['avatar_type']?.toString() ?? 'photo',
             photoUrl: profile?['profile_photo'] as String?,
             emoticon: profile?['avatar_emoticon']?.toString() ?? 'boy_01',
             postureIndex:(profile?['avatar_posture_index'] as num?)?.toInt() ?? 0,
@@ -1255,14 +1263,15 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   static const _messageFields =
       'id,sender_id,body,created_at,reply_to,deleted_at,media_path,media_kind,'
-      'user_profiles!hotspot_messages_sender_id_fkey(name,profile_photo,avatar_type,avatar_emoticon,username)';
+      'user_profiles!hotspot_messages_sender_id_fkey(name,profile_photo,avatar_type,avatar_emoticon,username,profile_look)';
 
   Future<List<Map<String, dynamic>>> _readMessages({
     Set<String>? ids,
     Map<String, dynamic>? cursor,
   }) async {
     if (ids?.isEmpty == true) return [];
-    final rows = await selectOptionalColumn('username', _messageFields, (fields) {
+    final rows = await selectOptionalColumn('profile_look', _messageFields,
+      (withLook) => selectOptionalColumn('username', withLook, (fields) {
       var query = _supabase.from('hotspot_messages').select(fields)
           .eq('hotspot_id', widget.hotspotId);
       if (ids != null) return query.inFilter('id', ids.toList());
@@ -1273,7 +1282,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
       }
       return query.order('created_at', ascending: false)
           .order('id', ascending: false).limit(_pageSize);
-    });
+    }));
     return List<Map<String, dynamic>>.from(rows);
   }
 
@@ -2391,7 +2400,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                                   if (!mine) ...[
                                     GestureDetector(
                                       onTap: () => _focusPerson(senderId),
-                                      child:storeAvatarIds.contains(_memberPose[senderId]?['store_avatar']) ? StoreAvatar(_memberPose[senderId]!['store_avatar'] as String,size:26,portrait:true) : SpotmateAvatar(
+                                      child: SpotmateAvatar(
                                         size:26,
                                         photoUrl:profile?['profile_photo']?.toString(),
                                         avatarType:profile?['avatar_type']?.toString() ?? 'photo',
