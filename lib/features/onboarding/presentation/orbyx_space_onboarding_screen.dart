@@ -160,7 +160,7 @@ class OrbyxSpaceDescentV2 extends StatefulWidget {
 class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
     with TickerProviderStateMixin {
   static const _obsidian = Colors.black;
-  static const _gold = Color(0xFFFFC845);
+  static const _gold = Color(0xFFFF6BD6);
   static const _cyan = Color(0xFF28D7FF);
   static const _magenta = Color(0xFFE83E8C);
   static const _alertRed = Color(0xFFE11D48);
@@ -402,154 +402,72 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       key: const ValueKey('s1'),
       children: [
         const Text(
-          'Enter Planet',
+          'Choose Your Planet',
           style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
-          'Scroll Mercury to Pluto · Tap Earth to enter',
+          'Select your planet to begin',
           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
         ),
         const SizedBox(height: 16),
 
         Expanded(
-          child: PageView.builder(
-            scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.trackpad, PointerDeviceKind.stylus}),
-            controller: _planetPageCtrl,
+          child: GridView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3, crossAxisSpacing: 10, mainAxisSpacing: 10,
+              childAspectRatio: .95),
             itemCount: kSolarSystemPlanets.length,
-            onPageChanged: (idx) => setState(() => _activePlanetIdx = idx),
             itemBuilder: (_, idx) {
               final p = kSolarSystemPlanets[idx];
-              final isCurrent = idx == _activePlanetIdx;
-              return GestureDetector(
-                onTap: isCurrent ? () => _onPlanetTapped(p) : () => _moveToPlanet(idx),
-                child: AnimatedScale(
-                  scale: isCurrent ? 1.0 : 0.82,
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (p.isHabitable) SizedBox.square(dimension: 178, child: ShaderMask(
-                        blendMode: BlendMode.dstIn,
-                        shaderCallback: (bounds) => const RadialGradient(
-                          colors: [Colors.white, Colors.white, Colors.transparent],
-                          stops: [0, .92, 1],
-                        ).createShader(bounds),
-                        child: Image.asset('assets/branding/orbit/earth.webp',
-                          fit: BoxFit.cover, filterQuality: FilterQuality.high),
-                      ))
-                      else Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          RepaintBoundary(child: Container(
-                            width: 162,
-                            height: 162,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: p.gradientColors.first.withValues(alpha: .28),
-                                  blurRadius: 26, spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(child: Stack(fit: StackFit.expand, children: [
-                              // NASA planet photography (a 3x3 solar-system composite).
-                              // The same remote image is decoded once and reused for each tile.
-                              DecoratedBox(decoration: BoxDecoration(
-                                gradient: RadialGradient(center: const Alignment(-.35, -.4),
-                                  radius: 1.1, colors: p.gradientColors))),
-                              OverflowBox(
-                                alignment: Alignment(-.80 + .80 * (idx % 3),
-                                  -1.0 + (idx ~/ 3).toDouble()),
-                                minWidth: 900, maxWidth: 900,
-                                minHeight: 506, maxHeight: 506,
-                                child: Image.network(
-                                  'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/10/planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print-1.jpg?format=jpeg&w=1600',
-                                  width: 900, height: 506, fit: BoxFit.fill,
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
-                                ),
+              final selected = idx == _activePlanetIdx;
+              return Semantics(button: true, selected: selected, label: p.name,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => setState(() => _activePlanetIdx = idx),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF151D35),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: selected ? _magenta : const Color(0xFF34435E)),
+                      boxShadow: selected ? [BoxShadow(color: _magenta.withValues(alpha: .24), blurRadius: 12)] : null),
+                    child: Column(children: [
+                      Expanded(child: Center(child: p.isHabitable
+                        ? Image.asset('assets/branding/orbit/earth.webp', fit: BoxFit.contain, filterQuality: FilterQuality.high)
+                        : LayoutBuilder(builder: (_, constraints) {
+                            // Preserve the source composite aspect ratio; display one complete cell.
+                            final w = math.min(constraints.maxWidth, constraints.maxHeight * 16 / 9);
+                            final h = w * 9 / 16;
+                            return SizedBox(width: w, height: h, child: ClipRect(child: OverflowBox(
+                              alignment: Alignment(-1.0 + (idx % 3), -1.0 + (idx ~/ 3)),
+                              minWidth: w * 3, maxWidth: w * 3,
+                              minHeight: h * 3, maxHeight: h * 3,
+                              child: Image.network(
+                                'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/10/planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print-1.jpg?format=jpeg&w=1600',
+                                fit: BoxFit.contain, filterQuality: FilterQuality.high,
+                                errorBuilder: (_, __, ___) => Center(child: Text(p.name, style: const TextStyle(color: Colors.white70))),
                               ),
-                              // Consistent directional light and soft terminator for a spherical look.
-                              const DecoratedBox(decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                  colors: [Color(0x22FFFFFF), Color(0x00000000),
-                                    Color(0x66000716)],
-                                  stops: [0, .43, 1],
-                                ),
-                              )),
-                            ])),
-                          )),
-                          if (p.hasRing) Transform.rotate(
-                            angle: -.30,
-                            child: Container(
-                              width: 218, height: 70,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: _gold.withValues(alpha: .72), width: 2,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(color: _gold.withValues(alpha: .12),
-                                    blurRadius: 14),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Text(
-                        p.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                            )));
+                          }))),
                       const SizedBox(height: 4),
-                      Text(
-                        p.subtitle,
-                        style: TextStyle(
-                          color: p.isHabitable ? _gold : Colors.white60,
-                          fontSize: 13,
-                          fontWeight: p.isHabitable ? FontWeight.w700 : FontWeight.w400,
-                        ),
-                      ),
-                    ],
+                      Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                    ]),
                   ),
-                ),
-              );
+                ));
             },
           ),
         ),
-
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: FilledButton(
+          onPressed: () => _onPlanetTapped(kSolarSystemPlanets[_activePlanetIdx]),
+          child: const Text('Continue'))),
         const Text('Planet imagery: NASA spacecraft / observatory composite',
           textAlign: TextAlign.center,
           style: TextStyle(color: Color(0xFF9FAAC3), fontSize: 10)),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          IconButton(tooltip: 'Previous planet', icon: const Icon(Icons.chevron_left),
-            onPressed: _activePlanetIdx == 0 ? null : () => _moveToPlanet(_activePlanetIdx - 1)),
-          for (var i = 0; i < kSolarSystemPlanets.length; i++)
-            Semantics(button: true, selected: i == _activePlanetIdx, label: kSolarSystemPlanets[i].name,
-              child: InkWell(onTap: () => _moveToPlanet(i),
-                child: SizedBox(width: 18, height: 38, child: Center(child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 240),
-                  width: i == _activePlanetIdx ? 14 : 5, height: 5,
-                  decoration: BoxDecoration(
-                    color: i == _activePlanetIdx ? _gold : const Color(0xFF929DB8),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: i == _activePlanetIdx ? const [BoxShadow(color: _gold, blurRadius: 10)] : null,
-                  ),
-                ))))),
-          IconButton(tooltip: 'Next planet', icon: const Icon(Icons.chevron_right),
-            onPressed: _activePlanetIdx == kSolarSystemPlanets.length - 1
-              ? null : () => _moveToPlanet(_activePlanetIdx + 1)),
-        ]),
         // Planet Rejection Toast
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -664,7 +582,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                   fit: BoxFit.contain, filterQuality: FilterQuality.high,
                   errorBuilder: (_, __, ___) => const Center(
                     child: Icon(Icons.rocket_launch_rounded,
-                      color: Color(0xFFFFC845), size: 90)))),
+                      color: Color(0xFFFF6BD6), size: 90)))),
               ),
               IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1077,7 +995,7 @@ class _MiniTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = active ? const Color(0xFFFFC845) : Colors.white54;
+    final c = active ? const Color(0xFFFF6BD6) : Colors.white54;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
