@@ -37,7 +37,7 @@ class _SpotmateRechargeScreenState extends State<SpotmateRechargeScreen> {
   @override Widget build(BuildContext context){
     const ink=Color(0xFF20382E);
     return Scaffold(
-      appBar:AppBar(title:const Text('Recharge credits')),
+      appBar:AppBar(title:const Text('Recharge Orbs')),
       body:loading?const Center(child:CircularProgressIndicator()):
       ListView(padding:const EdgeInsets.all(20),children:[
         Card(color:const Color(0xFFEAF8F4),child:Padding(
@@ -52,11 +52,11 @@ class _SpotmateRechargeScreenState extends State<SpotmateRechargeScreen> {
           ]),
         )),
         const SizedBox(height:20),
-        const Text('Planned credit packs',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),
+        const Text('Planned Orb packs',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),
         const SizedBox(height:8),
         ...packages.map((p)=>Card(child:ListTile(
           leading:const Icon(Icons.toll_rounded,color:ink),
-          title:Text('${p['credits']} credits'),
+          title:Text('${p['credits']} Orbs'),
           subtitle:Text('₹${((p['price_paise'] as num)/100).toStringAsFixed(0)} · Preview pricing'),
           trailing:const Text('Coming soon',style:TextStyle(color:Colors.grey)),
         ))),
@@ -65,7 +65,7 @@ class _SpotmateRechargeScreenState extends State<SpotmateRechargeScreen> {
         if(orders.isEmpty)const Padding(
           padding:EdgeInsets.all(14),child:Text('No recharge orders yet')),
         ...orders.map((order)=>ListTile(
-          title:Text('${order['credits']} SC'),
+          title:Text('${order['credits']} Orbs'),
           subtitle:Text(order['status'].toString()),
           trailing:Text('₹${((order['amount_paise'] as num)/100).toStringAsFixed(0)}'),
         )),

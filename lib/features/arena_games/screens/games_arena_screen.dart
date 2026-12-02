@@ -209,8 +209,8 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                   const SizedBox(height: 10),
                   Text(
                     _isWagerMode
-                        ? 'Wager: $_selectedStakeSc SC each (Pot: ${_selectedStakeSc * 2} SC)'
-                        : 'Mode: Free Play (0 SC)',
+                        ? 'Wager: $_selectedStakeSc Orbs each (Pot: ${_selectedStakeSc * 2} Orbs)'
+                        : 'Mode: Free Play (0 Orbs)',
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
@@ -322,14 +322,14 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                   children: [
                     Expanded(
                       child: _ModeTab(
-                        label: 'Free (0 SC)',
+                        label: 'Free (0 Orbs)',
                         selected: !_isWagerMode,
                         onTap: () => setState(() => _isWagerMode = false),
                       ),
                     ),
                     Expanded(
                       child: _ModeTab(
-                        label: 'SC Wager',
+                        label: 'Orbs wager',
                         selected: _isWagerMode,
                         onTap: () => setState(() => _isWagerMode = true),
                       ),
@@ -346,7 +346,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                   children: _stakeOptions.map((sc) {
                     final active = _selectedStakeSc == sc;
                     return ChoiceChip(
-                      label: Text('$sc SC'),
+                      label: Text('$sc Orbs'),
                       selected: active,
                       selectedColor: const Color(0xFFFEF3C7),
                       labelStyle: TextStyle(
@@ -420,7 +420,7 @@ class _GamesArenaScreenState extends State<GamesArenaScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _isWagerMode ? 'Stake: $_selectedStakeSc SC' : 'Free Play (0 SC)',
+                      _isWagerMode ? 'Stake: $_selectedStakeSc Orbs' : 'Free Play (0 Orbs)',
                       style: const TextStyle(color: OrbyxPalette.muted, fontSize: 13),
                     ),
                     const SizedBox(height: 16),

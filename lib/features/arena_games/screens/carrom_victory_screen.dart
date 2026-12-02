@@ -57,7 +57,7 @@ class CarromVictoryScreen extends StatelessWidget {
                 child: Text(
                   match.isFree
                       ? 'Free Match Complete'
-                      : (iWon ? '🏆 +${match.potSc} SC Credited' : 'Pot Awarded to Winner'),
+                      : (iWon ? '🏆 +${match.potSc} Orbs Credited' : 'Pot Awarded to Winner'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -127,7 +127,7 @@ class CarromVictoryScreen extends StatelessWidget {
                       ),
                       if (!match.isFree)
                         Text(
-                          isWinner ? '+${match.potSc} SC' : '-${match.stakeSc} SC',
+                          isWinner ? '+${match.potSc} Orbs' : '-${match.stakeSc} Orbs',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13.5,

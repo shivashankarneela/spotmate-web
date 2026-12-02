@@ -31,7 +31,7 @@ class _CreateCommunityHotspotScreenState extends State<CreateCommunityHotspotScr
         'p_description':description,
       });
       if(!mounted)return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your chat room is live for 7 days. 100 SC deducted.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Your chat room is live for 7 days. 100 Orbs deducted.')));
       Navigator.of(context).pop(true);
     }catch(e){
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(
@@ -72,7 +72,7 @@ class _CreateCommunityHotspotScreenState extends State<CreateCommunityHotspotScr
               tileColor:const Color(0xFFEAF8F4),
               shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
               leading:const Icon(Icons.account_balance_wallet_outlined,color:ink),
-              title:const Text('Creation cost: 100 SC'),
+              title:const Text('Creation cost: 100 Orbs'),
               subtitle:const Text('Wallet balance is available in Account'),
               trailing:const Text('7 DAYS',style:TextStyle(color:ink,fontWeight:FontWeight.bold)),
             ),
@@ -82,7 +82,7 @@ class _CreateCommunityHotspotScreenState extends State<CreateCommunityHotspotScr
             FilledButton.icon(
               onPressed:_busy?null:_create,
               icon:_busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Icon(Icons.add_circle_outline),
-              label:const Text('Create for 100 credits'),
+              label:const Text('Create for 100 Orbs'),
               style:FilledButton.styleFrom(backgroundColor:ink,padding:const EdgeInsets.all(16)),
             ),
           ]),

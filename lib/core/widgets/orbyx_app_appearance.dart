@@ -96,7 +96,13 @@ Future<void> showOrbyxAppearancePicker(BuildContext context) async {
       ),
     ),
   );
-  if (choice == null || _appearanceAccount != account) return;
+  if (choice == null || !context.mounted || _appearanceAccount != account) return;
+  await applyOrbyxAppearance(context, choice);
+}
+
+Future<void> applyOrbyxAppearance(BuildContext context, OrbyxAppearance choice) async {
+  final account = Supabase.instance.client.auth.currentUser?.id;
+  if (account == null || _appearanceAccount != account) return;
   _appearanceRequest++;
   orbyxAppearance.value = choice;
   try {

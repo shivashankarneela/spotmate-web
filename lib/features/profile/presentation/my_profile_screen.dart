@@ -667,7 +667,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                       Text('Wallet',style:TextStyle(color:OrbyxPalette.ink,fontSize:16,fontWeight:FontWeight.bold)),
                     ]),
                     const SizedBox(height:10),
-                    Text('${_walletBalance ?? '—'} SC',
+                    Text('${_walletBalance ?? '—'} Orbs',
                       style: const TextStyle(color:OrbyxPalette.accent,fontSize:30,fontWeight:FontWeight.w800)),
                     const SizedBox(height:14),
                     OutlinedButton.icon(
@@ -686,7 +686,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                       child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
                         Expanded(child:Text(tx['description']?.toString() ?? tx['transaction_type'].toString(),
                           style:const TextStyle(color:OrbyxPalette.muted,fontSize:12),maxLines:1,overflow:TextOverflow.ellipsis)),
-                        Text('${(tx['amount'] as num).toInt()>0?'+':''}${tx['amount']} SC',
+                        Text('${(tx['amount'] as num).toInt()>0?'+':''}${tx['amount']} Orbs',
                           style:const TextStyle(color:OrbyxPalette.accent,fontWeight:FontWeight.bold)),
                       ]),
                     )),

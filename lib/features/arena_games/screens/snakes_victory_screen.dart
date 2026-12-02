@@ -63,7 +63,7 @@ class SnakesVictoryScreen extends StatelessWidget {
                 child: Text(
                   match.isFree
                       ? 'Free Match Complete'
-                      : '🏆 +${match.potSc} SC Credited',
+                      : '🏆 +${match.potSc} Orbs Credited',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,

@@ -165,7 +165,7 @@ class _ChallengeToastOverlayState extends State<ChallengeToastOverlay> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${ch.gameType.title} • ${ch.isFree ? "Free (0 SC)" : "${ch.stakeSc} SC stake"}',
+                                '${ch.gameType.title} • ${ch.isFree ? "Free (0 Orbs)" : "${ch.stakeSc} Orbs stake"}',
                                 style: const TextStyle(
                                   color: Color(0xFFCBD5E1),
                                   fontSize: 12.5,

@@ -348,7 +348,7 @@ class _MusicRoomHubScreenState extends State<MusicRoomHubScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    widget.isTv ? '• 30 mins — 5 SC\n• 1 hour — 10 SC\n• Share the room code to invite friends\n• Everyone can change the live channel' : '• 30 mins — 5 SC\n• 1 hour — 10 SC\n• Share the room code to invite friends\n• Everyone can use !play and playback controls',
+                    widget.isTv ? '• 30 mins — 5 Orbs\n• 1 hour — 10 Orbs\n• Share the room code to invite friends\n• Everyone can change the live channel' : '• 30 mins — 5 Orbs\n• 1 hour — 10 Orbs\n• Share the room code to invite friends\n• Everyone can use !play and playback controls',
                     style: TextStyle(fontSize: 13, color: OrbyxPalette.muted, height: 1.5),
                   ),
                 ],

@@ -99,7 +99,7 @@ class _SpotmateRoomSettingsScreenState extends State<SpotmateRoomSettingsScreen>
             const SizedBox(height:20),
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
               crossAxisAlignment:CrossAxisAlignment.start,children:[
-                const Text('Room themes · 30 SC',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
+                const Text('Room themes · 30 Orbs',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
                 const SizedBox(height:10),
                 Wrap(spacing:9,runSpacing:9,children:['navy','mint','sunset','violet'].map((x)=>ChoiceChip(
                   label:Text(x.toUpperCase()),
@@ -112,7 +112,7 @@ class _SpotmateRoomSettingsScreenState extends State<SpotmateRoomSettingsScreen>
             Card(child:ListTile(
               leading:const Icon(Icons.campaign_rounded),
               title:const Text('Promote room for one day'),
-              subtitle:const Text('50 SC · Highlight in discovery, until room expiry'),
+              subtitle:const Text('50 Orbs · Highlight in discovery, until room expiry'),
               trailing:FilledButton(onPressed:busy?null:()=>customize('promote',null),child:const Text('Promote')),
             )),
             const SizedBox(height:15),

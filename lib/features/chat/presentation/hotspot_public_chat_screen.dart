@@ -2149,7 +2149,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('Customize', style: Theme.of(context).textTheme.titleLarge),
-            if (balance != null) Text('Balance: $balance SC'),
+            if (balance != null) Text('Balance: $balance Orbs'),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: category,
@@ -2196,7 +2196,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             FilledButton(
               onPressed: !changed || (balance != null && balance < cost) ? null :
                 () => Navigator.pop(sheet, (category: category, value: option)),
-              child: Text('Apply · $cost SC'),
+              child: Text('Apply · $cost Orbs'),
             ),
           ]),
         ));
@@ -2213,7 +2213,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(error is PostgrestException && error.message == 'Insufficient credits'
-          ? 'You don’t have enough credits.' : 'Could not apply this style.')));
+          ? 'You don’t have enough Orbs.' : 'Could not apply this style.')));
     }
   }
 

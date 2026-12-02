@@ -209,7 +209,7 @@ class _LudoLobbyScreenState extends State<LudoLobbyScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                _isBetMode ? 'POT: $_totalPot SC' : 'FREE PLAY • 0 SC',
+                _isBetMode ? 'POT: $_totalPot Orbs' : 'FREE PLAY • 0 Orbs',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
@@ -231,14 +231,14 @@ class _LudoLobbyScreenState extends State<LudoLobbyScreen> {
               children: [
                 Expanded(
                   child: _SegButton(
-                    label: 'Free (0 SC)',
+                    label: 'Free (0 Orbs)',
                     selected: !_isBetMode,
                     onTap: _registered ? null : () => setState(() => _isBetMode = false),
                   ),
                 ),
                 Expanded(
                   child: _SegButton(
-                    label: 'Bet SC',
+                    label: 'Bet Orbs',
                     selected: _isBetMode,
                     onTap: _registered ? null : () => setState(() => _isBetMode = true),
                   ),
@@ -288,7 +288,7 @@ class _LudoLobbyScreenState extends State<LudoLobbyScreen> {
                   child: Padding(
                     padding: EdgeInsets.only(right: s != _stakes.last ? 8 : 0),
                     child: ChoiceChip(
-                      label: Center(child: Text('$s SC')),
+                      label: Center(child: Text('$s Orbs')),
                       selected: active,
                       selectedColor: const Color(0xFFFEF3C7),
                       labelStyle: TextStyle(

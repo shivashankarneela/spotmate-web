@@ -96,14 +96,14 @@ class _CreateCustomMusicRoomScreenState extends State<CreateCustomMusicRoomScree
               children: [
                 Expanded(
                   child: _PriceOption(
-                    label: '30 mins • 5 SC',
+                    label: '30 mins • 5 Orbs',
                     selected: _durationMinutes == 30,
                     onTap: () => setState(() => _durationMinutes = 30),
                   ),
                 ),
                 Expanded(
                   child: _PriceOption(
-                    label: '1 hr • 10 SC',
+                    label: '1 hr • 10 Orbs',
                     selected: _durationMinutes == 60,
                     onTap: () => setState(() => _durationMinutes = 60),
                   ),
@@ -194,7 +194,7 @@ class _CreateCustomMusicRoomScreenState extends State<CreateCustomMusicRoomScree
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               ),
               child: Text(
-                _creating ? 'CREATING...' : 'CREATE ROOM ($_costSc SC)',
+                _creating ? 'CREATING...' : 'CREATE ROOM ($_costSc Orbs)',
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
               ),
             ),

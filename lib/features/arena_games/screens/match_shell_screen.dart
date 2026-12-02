@@ -93,7 +93,7 @@ class _MatchShellScreenState extends State<MatchShellScreen> {
         content: Text(
           _match.isFree
               ? 'Your opponent will win this free match.'
-              : 'You will forfeit your ${_match.stakeSc} SC stake to your opponent.',
+              : 'You will forfeit your ${_match.stakeSc} Orbs stake to your opponent.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Stay')),
@@ -256,7 +256,7 @@ class _MatchShellScreenState extends State<MatchShellScreen> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                _match.isFree ? 'FREE' : 'POT: ${_match.potSc} SC',
+                _match.isFree ? 'FREE' : 'POT: ${_match.potSc} Orbs',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
@@ -345,10 +345,10 @@ class _MatchShellScreenState extends State<MatchShellScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _match.status == 'draw'
-                            ? '${_match.stakeSc} SC refunded to both wallets.'
+                            ? '${_match.stakeSc} Orbs refunded to both wallets.'
                             : (iWon
-                                ? '+${_match.potSc} SC credited to your Orbyx Wallet!'
-                                : '${_match.stakeSc} SC stake awarded to winner.'),
+                                ? '+${_match.potSc} Orbs credited to your Orbyx Wallet!'
+                                : '${_match.stakeSc} Orbs stake awarded to winner.'),
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),
                     ],

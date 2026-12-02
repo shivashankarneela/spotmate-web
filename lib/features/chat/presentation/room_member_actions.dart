@@ -71,13 +71,13 @@ Future<void> showSpotmateMemberActions({
               if(!context.mounted)return;
               await showModalBottomSheet<void>(context:context,showDragHandle:true,
                 builder:(giftSheet)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
-                  const Text('Virtual gifts · Orbyx Credits',
+                  const Text('Virtual gifts · Orbs',
                     style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),
                   const Text('Gifts have no cash value.'),
                   ...gifts.map((gift)=>ListTile(
                     leading:Text(gift['symbol'].toString(),style:const TextStyle(fontSize:25)),
                     title:Text(gift['title'].toString()),
-                    trailing:Text('${gift['price_credits']} SC'),
+                    trailing:Text('${gift['price_credits']} Orbs'),
                     onTap:() async {
                       Navigator.pop(giftSheet);
                       try{

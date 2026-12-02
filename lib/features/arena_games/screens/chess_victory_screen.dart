@@ -66,8 +66,8 @@ class ChessVictoryScreen extends StatelessWidget {
                   match.isFree
                       ? 'Free Match Complete'
                       : (isDraw
-                          ? '${match.stakeSc} SC Refunded'
-                          : (iWon ? '🏆 +${match.potSc} SC Credited' : 'Pot Awarded to Winner')),
+                          ? '${match.stakeSc} Orbs Refunded'
+                          : (iWon ? '🏆 +${match.potSc} Orbs Credited' : 'Pot Awarded to Winner')),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
