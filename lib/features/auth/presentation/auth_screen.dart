@@ -307,24 +307,24 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFFFD679);
+    const gold = Color(0xFFFF6BD6);
     final dark = ThemeData(
       brightness: Brightness.dark,
       colorScheme: ColorScheme.fromSeed(seedColor: gold, brightness: Brightness.dark),
       useMaterial3: true,
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: const Color(0xFF11121B),
+        fillColor: const Color(0xFF19233D),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
-          borderSide: const BorderSide(color: Color(0xFF4A4B59)),
+          borderSide: const BorderSide(color: Color(0xFF526784)),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
       ),
     );
     return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF0A0910),
+      backgroundColor: const Color(0xFF080C1B),
       body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
