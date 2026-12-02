@@ -1,3 +1,4 @@
+import '../../../core/widgets/custom_chat_wallpaper.dart';
 import '../../../core/widgets/orbyx_app_appearance.dart';
 import '../../../core/widgets/orbyx_theme.dart';
 import 'chat_space_backdrop.dart';
@@ -1062,7 +1063,29 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     await _shareLayout();
   }
 
-  Widget _peopleStrip(BuildContext context) {
+  String get _wallpaperKey => 'orbyx.wallpaper.public.$_userId.${widget.hotspotId}';
+  Future<Uint8List?>? _wallpaper;
+  String? _loadedWallpaperKey;
+
+  Future<Uint8List?> _roomWallpaper() {
+    final key = _wallpaperKey;
+    if (key != _loadedWallpaperKey) {
+      _loadedWallpaperKey = key;
+      _wallpaper = loadChatWallpaper(key);
+    }
+    return _wallpaper!;
+  }
+
+  Future<void> _pickWallpaper() async {
+    if (_userId == null) return;
+    final key = _wallpaperKey;
+    await changeChatWallpaper(context, key);
+    if (mounted && key == _wallpaperKey) {
+      setState(() => _wallpaper = loadChatWallpaper(key));
+    }
+  }
+
+  Widget _peopleStrip(BuildContext context, {required bool showCityArtwork}) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final size = _avatarSize(context);
     final indices = List<int>.generate(_roomPeople.length, (i) => i);
@@ -1074,7 +1097,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: const Color(0xFF191F33),
+      decoration: BoxDecoration(color: const Color(0xC9191F33),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: OrbyxPalette.accent, width: 1.5)),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1123,7 +1146,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           SizedBox(
             height: size + 27,
             child: LayoutBuilder(builder: (context, constraints) {
-              final stageWidth = _wallpaperCity == null
+              final stageWidth = !showCityArtwork || _wallpaperCity == null
                   ? max(constraints.maxWidth, 24 + (indices.length + 2) * (size + 10))
                   : max(constraints.maxWidth, (size + 27) * 2928 / 352);
               double? tapX;
@@ -1157,7 +1180,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                       width: stageWidth,
                       height: size + 27,
                       child: Stack(children: [
-                        Positioned.fill(child: _lobbyWallpaper()),
+                        if (showCityArtwork) Positioned.fill(child: _lobbyWallpaper()),
                         ..._placedProps(indices, stageWidth, size, false),
                         for (final index in indices)
                           Positioned(
@@ -2196,8 +2219,6 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const ink = OrbyxPalette.ink;
-    const mint = Colors.white;
     final themeAccent=widget.isCityChat
         ? (_paletteColors[_cityPalette] ?? OrbyxPalette.accent)
         : _roomTheme=='mint'
@@ -2207,11 +2228,25 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
           : _roomTheme=='violet'
             ? const Color(0xFF71429B)
             : const Color(0xFF7654A4);
+    return FutureBuilder<Uint8List?>(
+      key: ValueKey(_wallpaperKey),
+      future: _roomWallpaper(),
+      builder: (context, snapshot) => OrbyxThemeWallpaper(
+        publicChat: true,
+        photo: snapshot.data == null ? null : MemoryImage(snapshot.data!),
+        child: _buildRoomScaffold(context, snapshot.data == null, themeAccent),
+      ),
+    );
+  }
+
+  Widget _buildRoomScaffold(BuildContext context, bool useThemeWallpaper, Color themeAccent) {
+    const ink = OrbyxPalette.ink;
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: .84),
+        surfaceTintColor: Colors.transparent,
         toolbarHeight: widget.isCityChat ? 46 : null,
         automaticallyImplyLeading: !widget.isCityChat,
         title: widget.isCityChat ? Container(
@@ -2244,6 +2279,8 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               onSelected: (choice) {
                 if (choice == 'invite') {
                   _inviteConnectionToCity();
+                } else if (choice == 'wallpaper') {
+                  _pickWallpaper();
                 } else if (choice == 'leave') {
                   CityVisitGate.leaveRoom(context);
                 } else if (choice == 'activity') {
@@ -2259,12 +2296,16 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                 const PopupMenuItem(value: 'invite', child: Text('Invite a connection')),
                 const PopupMenuItem(value: 'activity', child: Text('Room activity')),
                 const PopupMenuItem(value: 'leave', child: Text('Leave room')),
+                const PopupMenuItem(value: 'wallpaper', child: Text('Wallpaper')),
                 const PopupMenuItem(value: 'customize', child: Text('Customize')),
                 PopupMenuItem(value: 'members', child: Text('Room members')),
                 PopupMenuItem(value: 'clear', child: Text('Clear chat for me')),
               ],
             ),
           ],
+          if (!widget.isCityChat)
+            IconButton(tooltip: 'Wallpaper', onPressed: _pickWallpaper,
+              icon: const Icon(Icons.wallpaper_outlined)),
           if(!widget.isCityChat && _roomOwnerId!=null && _roomOwnerId==_userId) IconButton(
             tooltip:_isRoomLocked ? 'Unlock room' : 'Lock room',
             icon:Icon(_isRoomLocked?Icons.lock_rounded:Icons.lock_open_rounded),
@@ -2303,21 +2344,27 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
               ])),
             ]),
           ),
-          if (widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
-          for(final line in _winnerLines) Text(line,textAlign:TextAlign.center),
+          if (widget.isCityChat)
+            RepaintBoundary(child: _peopleStrip(
+              context, showCityArtwork: useThemeWallpaper && orbyxAppearance.value == null,
+            )),
+          for (final line in _winnerLines) Chip(label: Text(line)),
           if (_game case final game?)
             Column(mainAxisSize: MainAxisSize.min, children: [
-              InkWell(
-                onTap: () => setState(() => _gameExpanded = !_gameExpanded),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Row(children: [
-                    const Icon(Icons.sports_esports_outlined, size: 18),
-                    const SizedBox(width: 7),
-                    Expanded(child: Text('${game.gameType.title} · tap to ${_gameExpanded ? 'hide' : 'show'} game',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
-                    Icon(_gameExpanded ? Icons.expand_less : Icons.expand_more, size: 20),
-                  ]),
+              Material(
+                color: Theme.of(context).colorScheme.surface.withValues(alpha: .9),
+                child: InkWell(
+                  onTap: () => setState(() => _gameExpanded = !_gameExpanded),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    child: Row(children: [
+                      const Icon(Icons.sports_esports_outlined, size: 18),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text('${game.gameType.title} · tap to ${_gameExpanded ? 'hide' : 'show'} game',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                      Icon(_gameExpanded ? Icons.expand_less : Icons.expand_more, size: 20),
+                    ]),
+                  ),
                 ),
               ),
               if (_gameExpanded)
@@ -2331,10 +2378,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             ]),
 
           Expanded(
-            child: Stack(fit:StackFit.expand,children:[
-              const OrbyxThemeWallpaper(publicChat: true,
-                child: SizedBox.expand()),
-              _loading
+            child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _loadError != null
                     ? Center(child: Column(
@@ -2493,7 +2537,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                               );
                             },
                           ),
-          ])),
+          ),
           if (_activity != null && !_muteNotices)
             Padding(padding: const EdgeInsets.all(4), child: Text(_activity!,
               maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -2510,7 +2554,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
                   child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 17))),
               ]),
             ),
-          if (!widget.isCityChat) RepaintBoundary(child: _peopleStrip(context)),
+          if (!widget.isCityChat) RepaintBoundary(child: _peopleStrip(context, showCityArtwork: useThemeWallpaper && orbyxAppearance.value == null)),
           if (_roundOutcome case final String outcome)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 3, 10, 5),
@@ -2559,7 +2603,7 @@ class _RoomBodyState extends State<_RoomBody> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(children: [
               Expanded(child: DecoratedBox(
-                decoration: BoxDecoration(color: OrbyxPalette.surface, borderRadius: BorderRadius.circular(28),
+                decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface.withValues(alpha: .94), borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: OrbyxPalette.border, width: 1.2)),
                 child: Row(children: [
                   IconButton(tooltip: 'Emoji · hold for GIF and stickers',

@@ -110,35 +110,57 @@ Future<void> showOrbyxAppearancePicker(BuildContext context) async {
 }
 
 class OrbyxThemeWallpaper extends StatelessWidget {
-  const OrbyxThemeWallpaper({super.key, required this.child, this.publicChat = false});
+  const OrbyxThemeWallpaper({
+    super.key,
+    required this.child,
+    this.publicChat = false,
+    this.photo,
+  });
 
   final Widget child;
   final bool publicChat;
+  final ImageProvider? photo;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<OrbyxAppearance?>(
-    valueListenable: orbyxAppearance,
-    child: child,
-    builder: (context, theme, child) {
-      if (theme == null) return DecoratedBox(
-        decoration: const BoxDecoration(gradient: OrbyxPalette.backdrop),
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<OrbyxAppearance?>(
+        valueListenable: orbyxAppearance,
         child: child,
-      );
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(theme.asset, fit: BoxFit.cover, alignment: Alignment.bottomCenter,
-            excludeFromSemantics: true, filterQuality: FilterQuality.medium),
-          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [
-              theme.surface.withValues(alpha: publicChat ? .28 : .86),
-              theme.surface.withValues(alpha: publicChat ? .12 : .48),
+        builder: (context, theme, child) {
+          if (theme == null && photo == null)
+            return DecoratedBox(
+              decoration: const BoxDecoration(gradient: OrbyxPalette.backdrop),
+              child: child,
+            );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Image(
+                image: photo ?? AssetImage(theme!.asset),
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                excludeFromSemantics: true,
+                filterQuality: FilterQuality.medium,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      (theme?.surface ?? OrbyxPalette.surface).withValues(
+                        alpha: publicChat ? .24 : .74,
+                      ),
+                      (theme?.surface ?? OrbyxPalette.surface).withValues(
+                        alpha: publicChat ? .12 : .42,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              child!,
             ],
-          ))),
-          child!,
-        ],
+          );
+        },
       );
-    },
-  );
 }

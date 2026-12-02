@@ -186,9 +186,14 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
       return (b['last_time']?.toString() ?? '').compareTo(a['last_time']?.toString() ?? '');
     });
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chats')),
-      body: OrbyxThemeWallpaper(child: Center(child: ConstrainedBox(
+    return OrbyxThemeWallpaper(child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Chats'),
+        backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: .84),
+        surfaceTintColor: Colors.transparent,
+      ),
+      body: SafeArea(top: false, child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Column(children: [
           Padding(
@@ -239,7 +244,7 @@ class _ChatsListScreenState extends State<ChatsListScreen> {
         ]),
       )),
       ),
-    );
+    ));
   }
 
   Widget _row(Map<String, dynamic> entry, bool room) {

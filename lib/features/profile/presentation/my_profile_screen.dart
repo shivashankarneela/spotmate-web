@@ -472,11 +472,12 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       orElse: () => {'name': 'Not set'},
     )['name'];
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+    return OrbyxThemeWallpaper(child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: .84),
+        surfaceTintColor: Colors.transparent,
         title: Text(_isEditing ? 'Edit profile' : 'Account'),
-        backgroundColor: theme.colorScheme.surface,
         actions: [
           if (!_isEditing && widget.notificationsAction != null) widget.notificationsAction!,
           if (!_isEditing)
@@ -500,7 +501,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             ),
         ],
       ),
-      body: OrbyxThemeWallpaper(child: Center(
+      body: SafeArea(top: false, child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
           child: SingleChildScrollView(
@@ -805,7 +806,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         ),
       ),
       ),
-    );
+    ));
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {

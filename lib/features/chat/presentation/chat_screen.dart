@@ -1,3 +1,5 @@
+import '../../../core/widgets/custom_chat_wallpaper.dart';
+import 'private_chat_lobby.dart';
 import 'chat_space_backdrop.dart';
 import 'package:flutter/rendering.dart';
 import 'chat_photo_editor.dart';
@@ -229,6 +231,17 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _currentAvatarType;
   String? _currentAvatarEmoticon;
   String? _currentStoreLook;
+  String get _wallpaperKey =>
+      'orbyx.wallpaper.private.${_supabase.auth.currentUser?.id}.${widget.conversationId}';
+  late Future<Uint8List?> _wallpaper = loadChatWallpaper(_wallpaperKey);
+  bool _showGameLobby = false;
+
+  Future<void> _pickWallpaper() async {
+    if (_supabase.auth.currentUser == null) return;
+    await changeChatWallpaper(context, _wallpaperKey);
+    if (mounted) setState(() => _wallpaper = loadChatWallpaper(_wallpaperKey));
+  }
+
   SpotmateChatTheme _chatTheme = SpotmateChatTheme.defaultTheme;
   RealtimeChannel? _themeChannel;
   bool _savingTheme = false;
@@ -1348,14 +1361,32 @@ class _ChatScreenState extends State<ChatScreen> {
     _unreadMessageKeys.removeWhere((id, _) => !unread.contains(id));
 
     final visibleMessages = _messages;
-    return Scaffold(
+    return FutureBuilder<Uint8List?>(
+      key: ValueKey(_wallpaperKey),
+      future: _wallpaper,
+      builder: (context, snapshot) => _buildChatScaffold(
+        visibleMessages, myId, snapshot.data,
+      ),
+    );
+  }
+
+  Widget _buildChatScaffold(
+    List<Map<String, dynamic>> messages, String? myId, Uint8List? custom,
+  ) {
+    final wallpaper = _chatTheme.wallpaper;
+    final ImageProvider? background = custom != null
+        ? MemoryImage(custom)
+        : wallpaper != null ? AssetImage(wallpaper) : null;
+    final scaffold = Scaffold(
       resizeToAvoidBottomInset: true,
-      backgroundColor: _chatTheme.background,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: 58,
         titleSpacing: 0,
         foregroundColor: _chatTheme.text,
-        backgroundColor: _chatTheme.header,
+        backgroundColor: background == null
+            ? _chatTheme.header : _chatTheme.header.withValues(alpha: .86),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: InkWell(
           onTap: () {
@@ -1420,6 +1451,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   }
                   break;
                 case 'theme': _chooseTheme(); break;
+                case 'wallpaper': _pickWallpaper(); break;
                 case 'media': _showSharedMedia(); break;
                 case 'refresh': _loadContact(); _fetchMessages(); break;
                 case 'clear': _clearChat(); break;
@@ -1432,6 +1464,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 dense:true,leading:Icon(Icons.person_outline),title:Text('View contact'))),
               PopupMenuItem(value: 'theme', enabled: !_savingTheme, child: const ListTile(
                 dense: true, leading: Icon(Icons.palette_outlined), title: Text('Themes'))),
+              const PopupMenuItem(value: 'wallpaper', child: ListTile(
+                dense: true, leading: Icon(Icons.wallpaper_outlined), title: Text('Wallpaper'))),
               const PopupMenuItem(value:'search',child:ListTile(
                 dense:true,leading:Icon(Icons.search),title:Text('Search chat'))),
               const PopupMenuItem(value:'media',child:ListTile(
@@ -1452,29 +1486,21 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: _buildThemedConversation(visibleMessages, myId),
+      body: _buildConversation(messages, myId),
     );
-  }
-
-  Widget _buildThemedConversation(
-    List<Map<String, dynamic>> messages,
-    String? myId,
-  ) {
-    final conversation = _buildConversation(messages, myId);
-    final wallpaper = _chatTheme.wallpaper;
-    if (wallpaper != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(wallpaper, fit: BoxFit.cover, excludeFromSemantics: true),
-          conversation,
-        ],
+    if (background != null) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: _chatTheme.background,
+          image: DecorationImage(image: background, fit: BoxFit.cover),
+        ),
+        child: scaffold,
       );
     }
     if (_chatTheme.key == SpotmateChatTheme.defaultTheme.key) {
-      return ChatSpaceBackdrop(child: conversation);
+      return ChatSpaceBackdrop(child: scaffold);
     }
-    return conversation;
+    return ColoredBox(color: _chatTheme.background, child: scaffold);
   }
 
   Widget _buildConversation(List<Map<String, dynamic>> visibleMessages, String? myId) {
@@ -1483,6 +1509,21 @@ class _ChatScreenState extends State<ChatScreen> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
         children: [
+          if (widget.otherUserId case final peerId?)
+            PrivateChatLobby(
+              key: ValueKey(peerId),
+              peerId: peerId,
+              peerName: widget.otherUserName,
+              peerAvatar: SpotmateAvatar(
+                size: 30,
+                photoUrl: _currentPhoto ?? widget.otherUserPhoto,
+                avatarType: _currentAvatarType ?? widget.otherUserAvatarType ?? 'emoticon',
+                storeLook: _currentStoreLook,
+                emoticon: _currentAvatarEmoticon ?? widget.otherUserAvatarEmoticon ?? 'boy_01',
+              ),
+              expanded: _showGameLobby,
+              onToggle: () => setState(() => _showGameLobby = !_showGameLobby),
+            ),
           if (_searching) Padding(padding:const EdgeInsets.all(8),
             child:TextField(controller:_searchController,
               onChanged: _updateSearch,
@@ -1859,6 +1900,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     onLongPress: _pickPack,
                     onPressed: _showRichKeyboard,
                   ),
+
+                  if (widget.otherUserId != null)
+                    IconButton(
+                      tooltip: 'Chat games',
+                      icon: Icon(Icons.sports_esports_outlined, color: _chatTheme.accent),
+                      onPressed: () {
+                        _composerFocus.unfocus();
+                        setState(() => _showGameLobby = !_showGameLobby);
+                      },
+                    ),
 
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _messageController,

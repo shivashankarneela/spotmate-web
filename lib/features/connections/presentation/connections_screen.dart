@@ -224,10 +224,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
     final currentUserId = _supabase.auth.currentUser?.id;
     final theme = Theme.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+    return OrbyxThemeWallpaper(child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: .84),
+        surfaceTintColor: Colors.transparent,
         title: const Text('Matches', style: TextStyle(fontWeight: FontWeight.bold)),
         bottom: TabBar(
           labelColor: theme.colorScheme.primary,
@@ -245,7 +246,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
           ],
         ),
       ),
-      body: OrbyxThemeWallpaper(
+      body: SafeArea(top: false,
         child: TabBarView(
               controller: _tabController,
               children: [
@@ -389,7 +390,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with SingleTicker
               ],
             ),
       ),
-    );
+    ));
   }
 }
 

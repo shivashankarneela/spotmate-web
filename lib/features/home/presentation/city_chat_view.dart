@@ -319,9 +319,9 @@ class _CityChatViewState extends State<CityChatView> {
     final query = _cityQuery.trim().toLowerCase();
     final matches = _cities.where((city) =>
       '${city['name']} ${city['state']}'.toLowerCase().contains(query)).toList();
-    return Scaffold(
-      backgroundColor: OrbyxPalette.cream,
-      body: OrbyxThemeWallpaper(child: SafeArea(child: LayoutBuilder(builder: (context, box) {
+    return OrbyxThemeWallpaper(child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 780;
         final mapHeight = wide
             ? (box.maxHeight - 182).clamp(330.0, 640.0).toDouble()
@@ -447,8 +447,8 @@ class _CityChatViewState extends State<CityChatView> {
             ],
           ]),
         ));
-      }))),
-    );
+      })),
+    ));
   }
 }
 

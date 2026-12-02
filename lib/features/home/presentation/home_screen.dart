@@ -562,6 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Scaffold(
           // The active Explore scaffold handles the keyboard inset itself.
           resizeToAvoidBottomInset: !exploreSelected,
+          extendBody: true,
           body: Stack(
             children: [
               IndexedStack(
@@ -600,7 +601,9 @@ class _HomeScreenState extends State<HomeScreen> {
             currentIndex: _currentIndex,
             onTap: _selectTab,
             type: BottomNavigationBarType.fixed,
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            elevation: 0,
+            backgroundColor: Theme.of(context).colorScheme.surface
+                .withValues(alpha: .84),
             selectedItemColor: Theme.of(context).colorScheme.primary,
             unselectedItemColor: OrbyxPalette.muted,
             items: [
