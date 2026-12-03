@@ -285,7 +285,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _obsidian,
-      body: ChatSpaceBackdrop(night: true, black: true, child: Stack(
+      body: ChatSpaceBackdrop(night: false, black: false, child: Stack(
         fit: StackFit.expand,
         children: [
           // Parallax Starfield / Cloud Warp
@@ -403,12 +403,12 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
       children: [
         const Text(
           'Choose Your Planet',
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Color(0xFF362842), fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text(
           'Select your planet to begin',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5),
+          style: TextStyle(color: const Color(0xFF665570), fontSize: 13.5),
         ),
         const SizedBox(height: 16),
 
@@ -430,9 +430,9 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF151D35),
+                      color: const Color(0xFFFFF9FF),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: selected ? _magenta : const Color(0xFF34435E)),
+                      border: Border.all(color: selected ? _magenta : const Color(0xFFD9CBE6)),
                       boxShadow: selected ? [BoxShadow(color: _magenta.withValues(alpha: .24), blurRadius: 12)] : null),
                     child: Column(children: [
                       Expanded(child: Center(child: p.isHabitable
@@ -448,13 +448,13 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                               child: Image.network(
                                 'https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/10/planets3x3_pluto_colorMercury_axis_tilt_1080p.00001_print-1.jpg?format=jpeg&w=1600',
                                 fit: BoxFit.contain, filterQuality: FilterQuality.high,
-                                errorBuilder: (_, __, ___) => Center(child: Text(p.name, style: const TextStyle(color: Colors.white70))),
+                                errorBuilder: (_, __, ___) => Center(child: Text(p.name, style: const TextStyle(color: Color(0xFF665570)))),
                               ),
                             )));
                           }))),
                       const SizedBox(height: 4),
                       Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                        style: const TextStyle(color: Color(0xFF362842), fontWeight: FontWeight.w700, fontSize: 13)),
                     ]),
                   ),
                 ));
@@ -485,7 +485,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
                   child: Text(
                     _rejectionToast!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                    style: const TextStyle(color: Color(0xFF362842), fontSize: 13.5),
                   ),
                 ),
         ),
@@ -503,7 +503,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         const Text(
           'Lock Coordinates',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Color(0xFF362842), fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 22),
         _art('horizon'),
@@ -549,13 +549,13 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         const Text(
           'Deploy Capsule',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Color(0xFF362842), fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         TweenAnimationBuilder<double>(duration: const Duration(seconds: 12), tween: Tween(begin: 120.0, end: 8.0), builder: (_, km, __) => Text(
           'Altitude\n${km.round()} km',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(color: Color(0xFF362842), fontSize: 20, fontWeight: FontWeight.w700),
         ),
         ),
         const SizedBox(height: 24),
@@ -637,7 +637,7 @@ class _OrbyxSpaceDescentV2State extends State<OrbyxSpaceDescentV2>
         const Text(
           'Deploy Parachute',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Color(0xFF362842), fontSize: 30, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 22),
         _art('parachute'),
@@ -925,7 +925,7 @@ class _AuthField extends StatelessWidget {
     return TextField(
       controller: controller,
       obscureText: obscure,
-      style: const TextStyle(color: Colors.white, fontSize: 14.5),
+      style: const TextStyle(color: Color(0xFF362842), fontSize: 14.5),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.white54),
@@ -976,7 +976,7 @@ class _NeonDropdown extends StatelessWidget {
           isExpanded: true,
           dropdownColor: const Color(0xFF151322),
           iconEnabledColor: Colors.white,
-          style: const TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: Color(0xFF362842), fontSize: 15.5, fontWeight: FontWeight.w600),
           items: items
               .map((it) => DropdownMenuItem(value: it, child: Text('$prefix$it')))
               .toList(),
