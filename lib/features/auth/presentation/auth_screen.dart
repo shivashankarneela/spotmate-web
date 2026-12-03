@@ -309,23 +309,23 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     const gold = Color(0xFFFF6BD6);
     final dark = ThemeData(
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(seedColor: gold, brightness: Brightness.dark),
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(seedColor: gold, brightness: Brightness.light),
       useMaterial3: true,
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: const Color(0xFF19233D),
+        fillColor: const Color(0xFFFFFAFF),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
-          borderSide: const BorderSide(color: Color(0xFF526784)),
+          borderSide: const BorderSide(color: Color(0xFFD9C5E7)),
         ),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
       ),
     );
     return Theme(data: dark, child: Scaffold(
-      backgroundColor: const Color(0xFF080C1B),
-      body: ChatSpaceBackdrop(night: true, black: true, child: SafeArea(
+      backgroundColor: const Color(0xFFF9F1FC),
+      body: ChatSpaceBackdrop(night: false, black: false, child: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 860;
           final city = _orbitCity;
@@ -343,9 +343,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   fit: BoxFit.contain, filterQuality: FilterQuality.high),
               ),
             )),
-            const Text('Meet people who match your energy.',
+            const Text('Find people in your orbit',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFF3F5FC),
+              style: TextStyle(color: Color(0xFF453353),
                 fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
             Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 8, children: [
@@ -386,7 +386,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (!_recovery) const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text('After 3 incorrect attempts, sign in using your User ID and password.',
-                      style: TextStyle(fontSize: 12, color: Colors.white70)),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF665570))),
                   ),
                   if (_recovery) ...[
                     TextButton.icon(
